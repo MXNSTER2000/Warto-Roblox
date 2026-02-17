@@ -8,10 +8,14 @@ local function LoadingScreen(props)
 	local rotation, setRotation = React.useState(0)
 	local pulse, setPulse = React.useState(0)
 	
-	-- Glitch/Cryptic Text State
+	-- Glitch/Cryptic Text State (Top Right)
 	local crypticText, setCrypticText = React.useState("INITIALIZING")
 	local glitchOffset, setGlitchOffset = React.useState(UDim2.new())
 	local textTransparency, setTextTransparency = React.useState(0.5)
+
+	-- Loading Text Glitch State (Now above progress bar)
+	local loadingText, setLoadingText = React.useState("LOADING")
+	local loadingGlitchOffset, setLoadingGlitchOffset = React.useState(UDim2.new())
 
 	-- Mock Loading Progress & Animation Loop
 	React.useEffect(function()
@@ -19,6 +23,7 @@ local function LoadingScreen(props)
 		local currentProgress = 0
 		local time = 0
 		local lastGlitchTime = 0
+		local lastLoadingGlitchTime = 0
 		
 		-- Pool of cryptic strings
 		local runes = {
@@ -26,6 +31,12 @@ local function LoadingScreen(props)
 			"WAKE UP", "...", "///", "RUN", "DON'T LOOK",
 			"ERROR 404", "CORRUPTED", "SECTOR 7", "99.9%",
 			"👁", "null", "void", ":::", "ø"
+		}
+
+		local loadingRunes = {
+			"LØADING", "L0AD1NG", "L...O...A...D", "WAITING", 
+			"PREPARING", "DON'T TURN OFF", "...", "SYSTEM_WAIT",
+			"HIDING", "RUNNING", "L O A D I N G"
 		}
 		
 		connection = RunService.Heartbeat:Connect(function(dt)
@@ -50,23 +61,31 @@ local function LoadingScreen(props)
 			setRotation(time * 45)
 			setPulse(math.sin(time * 2) * 0.5 + 0.5)
 
-			-- Cryptic Text Glitch Logic
+			-- Top Right Cryptic Text Glitch Logic
 			if time - lastGlitchTime > math.random(0.1, 0.5) then
 				lastGlitchTime = time
-				
-				-- Chance to change text
 				if math.random() > 0.7 then
 					setCrypticText(runes[math.random(1, #runes)])
 				end
-				
-				-- Glitch Jitter
-				local jitter = 2 -- pixels
+				local jitter = 2
 				setGlitchOffset(UDim2.fromOffset(math.random(-jitter, jitter), math.random(-jitter, jitter)))
 				setTextTransparency(math.random(3, 8) / 10)
 			else
-				-- Stabilize occasionally
 				if math.random() > 0.9 then
 					setGlitchOffset(UDim2.new())
+				end
+			end
+
+			-- Main Loading Text Glitch Logic
+			if time - lastLoadingGlitchTime > math.random(0.2, 0.8) then
+				lastLoadingGlitchTime = time
+				if math.random() > 0.85 then -- Less frequent glitch for main text
+					setLoadingText(loadingRunes[math.random(1, #loadingRunes)])
+					local jitter = 3
+					setLoadingGlitchOffset(UDim2.fromOffset(math.random(-jitter, jitter), math.random(-jitter, jitter)))
+				else
+					setLoadingText("LOADING")
+					setLoadingGlitchOffset(UDim2.new())
 				end
 			end
 		end)
@@ -104,10 +123,10 @@ local function LoadingScreen(props)
 			})
 		}),
 		
-		-- Top Right Cryptic Text (NEW)
+		-- Top Right Cryptic Text
 		CrypticContainer = React.createElement("Frame", {
 			Size = UDim2.fromScale(0.2, 0.1),
-			Position = UDim2.fromScale(0.95, 0.05) + glitchOffset, -- Apply jitter
+			Position = UDim2.fromScale(0.95, 0.05) + glitchOffset,
 			AnchorPoint = Vector2.new(1, 0),
 			BackgroundTransparency = 1,
 		}, {
@@ -117,7 +136,7 @@ local function LoadingScreen(props)
 				BackgroundTransparency = 1,
 				TextColor3 = Color3.fromRGB(150, 0, 0), -- Dark Red
 				TextScaled = true,
-				Font = Enum.Font.RobotoMono, -- Tech/Code feel
+				Font = Enum.Font.RobotoMono,
 				TextXAlignment = Enum.TextXAlignment.Right,
 				TextTransparency = textTransparency,
 			})
@@ -178,66 +197,54 @@ local function LoadingScreen(props)
 				})
 			})
 		}),
-		
-		-- Loading Text
-		LoadingStatus = React.createElement("Frame", {
-			Size = UDim2.fromScale(1, 0.2),
-			Position = UDim2.fromScale(0.5, 0.65),
-			AnchorPoint = Vector2.new(0.5, 0),
-			BackgroundTransparency = 1,
-		}, {
-			Text = React.createElement("TextLabel", {
-				Text = "LOADING...",
-				Size = UDim2.fromScale(1, 0.3),
-				BackgroundTransparency = 1,
-				TextColor3 = Color3.fromRGB(200, 200, 200),
-				TextScaled = true,
-				Font = Enum.Font.Bodoni,
-				TextTransparency = 0.2 + (pulse * 0.3),
-			}),
-			
-			SubText = React.createElement("TextLabel", {
-				Text = "INITIALIZING HORROR ENGINE",
-				Size = UDim2.fromScale(1, 0.15),
-				Position = UDim2.fromScale(0, 0.4),
-				BackgroundTransparency = 1,
-				TextColor3 = Color3.fromRGB(150, 0, 0),
-				TextScaled = true,
-				Font = Enum.Font.RobotoMono,
-				TextTransparency = 0.5,
-			})
-		}),
 
 		-- Bottom Bar Container
 		BottomContainer = React.createElement("Frame", {
 			Size = UDim2.fromScale(1, 1),
 			BackgroundTransparency = 1,
 		}, {
+			-- Loading Title (Glitching, moved back to original position)
+			Title = React.createElement("TextLabel", {
+				Text = loadingText,
+				Size = UDim2.fromScale(0.2, 0.05),
+				Position = UDim2.fromScale(0.85, 0.85) + loadingGlitchOffset,
+				AnchorPoint = Vector2.new(1, 0),
+				BackgroundTransparency = 1,
+				TextColor3 = Color3.fromRGB(200, 200, 200),
+				TextScaled = true,
+				Font = Enum.Font.Bodoni,
+				TextXAlignment = Enum.TextXAlignment.Right,
+			}),
+
+			-- Progress Percentage
 			Percentage = React.createElement("TextLabel", {
 				Text = string.format("%d%%", math.floor(progress * 100)),
 				Size = UDim2.fromScale(0.1, 0.05),
 				Position = UDim2.fromScale(0.95, 0.85),
 				AnchorPoint = Vector2.new(1, 0),
 				BackgroundTransparency = 1,
-				TextColor3 = Color3.fromRGB(150, 0, 0),
+				TextColor3 = Color3.fromRGB(150, 0, 0), -- Blood Red Accent
 				TextScaled = true,
 				Font = Enum.Font.Bodoni,
 				TextXAlignment = Enum.TextXAlignment.Right,
 			}),
 
+			-- Progress Bar Background
 			ProgressBarBg = React.createElement("Frame", {
-				Size = UDim2.fromScale(0.3, 0.005),
+				Size = UDim2.fromScale(0.3, 0.005), -- Thin, sleek line
 				Position = UDim2.fromScale(0.65, 0.91),
 				BackgroundColor3 = Color3.fromRGB(30, 30, 30),
 				BorderSizePixel = 0,
 			}, {
+				-- Progress Bar Fill
 				Fill = React.createElement("Frame", {
 					Size = UDim2.fromScale(progress, 1),
-					BackgroundColor3 = Color3.fromRGB(150, 0, 0),
+					BackgroundColor3 = Color3.fromRGB(150, 0, 0), -- Blood Red
 					BorderSizePixel = 0,
 				})
 			}),
 
+			-- Optional: Random Flavor Text / Tip
 			Tip = React.createElement("TextLabel", {
 				Text = "TIP: Sound is key. Listen for footsteps.",
 				Size = UDim2.fromScale(0.5, 0.03),
