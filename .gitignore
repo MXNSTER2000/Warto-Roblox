@@ -1,0 +1,14 @@
+# Project place file
+/Horror Game.rbxlx
+
+# Roblox Studio lock files
+/*.rbxlx.lock
+/*.rbxl.lock
+
+sourcemap.json
+
+# Roblox Packages
+/Packages/
+/ServerPackages/
+sourcemap.json
+wally.lock
