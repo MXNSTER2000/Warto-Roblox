@@ -1,8 +1,20 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Packages = ReplicatedStorage.Packages
 local React = require(Packages.react)
+local MenuButton = require(script.Parent.MenuButton)
 
 local function PauseMenu(props)
+	-- Effect: Add Blur to Lighting when mounted
+	React.useEffect(function()
+		local blurEffect = Instance.new("BlurEffect")
+		blurEffect.Size = 20
+		blurEffect.Parent = game:GetService("Lighting")
+
+		return function()
+			blurEffect:Destroy()
+		end
+	end, {})
+
 	return React.createElement("Frame", {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
@@ -16,71 +28,65 @@ local function PauseMenu(props)
 			ZIndex = 1,
 		}),
 
-		-- Menu Container (Foreground)
-		Container = React.createElement("Frame", {
-			Size = UDim2.fromScale(0.4, 0.6),
-			Position = UDim2.fromScale(0.3, 0.2),
-			BackgroundColor3 = Color3.fromRGB(10, 10, 10), -- Darker gray/black
-			BorderColor3 = Color3.fromRGB(150, 0, 0),
-			BorderSizePixel = 2,
+		-- Content Container (Foreground)
+		Content = React.createElement("Frame", {
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
 			ZIndex = 2,
 		}, {
+			-- Header Line
+			HeaderLine = React.createElement("Frame", {
+				Size = UDim2.new(1, 0, 0, 2),
+				Position = UDim2.fromScale(0, 0.15),
+				BackgroundColor3 = Color3.fromRGB(150, 0, 0),
+				BorderSizePixel = 0,
+			}),
+
 			Title = React.createElement("TextLabel", {
 				Text = "PAUSED",
-				Size = UDim2.fromScale(1, 0.2),
+				Size = UDim2.fromScale(0.4, 0.1),
+				Position = UDim2.fromScale(0.05, 0.03),
 				BackgroundTransparency = 1,
-				TextColor3 = Color3.fromRGB(200, 0, 0),
-				TextScaled = true,
-				Font = Enum.Font.Bodoni, -- Updated font
-				ZIndex = 3,
-			}),
-
-			ResumeButton = React.createElement("TextButton", {
-				Text = "RESUME",
-				Size = UDim2.fromScale(0.6, 0.15),
-				Position = UDim2.fromScale(0.2, 0.35),
-				BackgroundColor3 = Color3.fromRGB(80, 0, 0), -- Darker red
 				TextColor3 = Color3.fromRGB(200, 200, 200),
 				TextScaled = true,
-				Font = Enum.Font.Bodoni, -- Updated font
-				ZIndex = 3,
-				[React.Event.Activated] = props.onResume,
-			}, {
-				UICorner = React.createElement("UICorner", {
-					CornerRadius = UDim.new(0, 0) -- Sharp corners for RE style
-				})
+				Font = Enum.Font.Bodoni,
+				TextXAlignment = Enum.TextXAlignment.Left,
 			}),
 
-			SettingsButton = React.createElement("TextButton", {
-				Text = "OPTIONS", -- Changed to OPTIONS
-				Size = UDim2.fromScale(0.6, 0.15),
-				Position = UDim2.fromScale(0.2, 0.55),
-				BackgroundColor3 = Color3.fromRGB(80, 0, 0),
-				TextColor3 = Color3.fromRGB(200, 200, 200),
-				TextScaled = true,
-				Font = Enum.Font.Bodoni, -- Updated font
-				ZIndex = 3,
-				[React.Event.Activated] = props.onSettings,
+			-- Menu Options List (Reusing MenuButton for consistency)
+			ButtonList = React.createElement("Frame", {
+				Size = UDim2.fromScale(0.3, 0.5),
+				Position = UDim2.fromScale(0.1, 0.4),
+				BackgroundTransparency = 1,
 			}, {
-				UICorner = React.createElement("UICorner", {
-					CornerRadius = UDim.new(0, 0)
-				})
-			}),
+				UIListLayout = React.createElement("UIListLayout", {
+					Padding = UDim.new(0, 15),
+					SortOrder = Enum.SortOrder.LayoutOrder,
+				}),
 
-			QuitButton = React.createElement("TextButton", {
-				Text = "EXIT TO MENU", -- Changed to EXIT
-				Size = UDim2.fromScale(0.6, 0.15),
-				Position = UDim2.fromScale(0.2, 0.75),
-				BackgroundColor3 = Color3.fromRGB(80, 0, 0),
-				TextColor3 = Color3.fromRGB(200, 200, 200),
-				TextScaled = true,
-				Font = Enum.Font.Bodoni, -- Updated font
-				ZIndex = 3,
-				[React.Event.Activated] = props.onQuit,
-			}, {
-				UICorner = React.createElement("UICorner", {
-					CornerRadius = UDim.new(0, 0)
-				})
+				Resume = React.createElement(MenuButton, {
+					Text = "RESUME",
+					LayoutOrder = 1,
+					OnClick = props.onResume,
+				}),
+
+				Settings = React.createElement(MenuButton, {
+					Text = "OPTIONS",
+					LayoutOrder = 2,
+					OnClick = props.onSettings,
+				}),
+
+				Quit = React.createElement(MenuButton, {
+					Text = "EXIT TO MENU",
+					LayoutOrder = 3,
+					OnClick = function()
+						if props.onQuit then
+							props.onQuit()
+						elseif props.onEpisodeSelect then -- Fallback if onQuit not passed but onEpisodeSelect is (based on MainMenu logic)
+							props.onEpisodeSelect()
+						end
+					end,
+				}),
 			}),
 		})
 	})

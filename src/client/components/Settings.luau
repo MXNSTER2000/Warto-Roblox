@@ -19,12 +19,13 @@ local function Settings(props)
 		Title = React.createElement("TextLabel", {
 			Text = "OPTIONS",
 			Size = UDim2.fromScale(0.4, 0.1),
-			Position = UDim2.fromScale(0.05, 0.03),
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.fromScale(0.95, 0.03),
 			BackgroundTransparency = 1,
 			TextColor3 = Color3.fromRGB(200, 200, 200),
 			TextScaled = true,
 			Font = Enum.Font.Bodoni,
-			TextXAlignment = Enum.TextXAlignment.Left,
+			TextXAlignment = Enum.TextXAlignment.Right,
 		}),
 
 		ScrollingFrame = React.createElement("ScrollingFrame", {
@@ -55,7 +56,7 @@ local function Settings(props)
 					Font = Enum.Font.Bodoni,
 					TextXAlignment = Enum.TextXAlignment.Left,
 				}),
-				
+
 				-- Simple visual slider representation
 				SliderTrack = React.createElement("Frame", {
 					Size = UDim2.fromScale(0.5, 0.1),
@@ -67,8 +68,8 @@ local function Settings(props)
 						Size = UDim2.fromScale(0.7, 1), -- 70% volume
 						BackgroundColor3 = Color3.fromRGB(150, 0, 0),
 						BorderSizePixel = 0,
-					})
-				})
+					}),
+				}),
 			}),
 
 			-- Graphics Setting
@@ -86,7 +87,7 @@ local function Settings(props)
 					Font = Enum.Font.Bodoni,
 					TextXAlignment = Enum.TextXAlignment.Left,
 				}),
-				
+
 				Toggle = React.createElement("TextButton", {
 					Text = "HIGH",
 					Size = UDim2.fromScale(0.2, 0.6),
@@ -96,7 +97,7 @@ local function Settings(props)
 					TextColor3 = Color3.fromRGB(200, 200, 200),
 					Font = Enum.Font.SourceSans,
 					TextScaled = true,
-				})
+				}),
 			}),
 		}),
 
@@ -110,7 +111,7 @@ local function Settings(props)
 			Font = Enum.Font.Bodoni,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			[React.Event.Activated] = props.onClose,
-		})
+		}),
 	})
 end
 

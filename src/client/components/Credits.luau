@@ -19,12 +19,13 @@ local function Credits(props)
 		Title = React.createElement("TextLabel", {
 			Text = "STAFF",
 			Size = UDim2.fromScale(0.4, 0.1),
-			Position = UDim2.fromScale(0.05, 0.03),
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.fromScale(0.95, 0.03),
 			BackgroundTransparency = 1,
 			TextColor3 = Color3.fromRGB(200, 200, 200),
 			TextScaled = true,
 			Font = Enum.Font.Bodoni,
-			TextXAlignment = Enum.TextXAlignment.Left,
+			TextXAlignment = Enum.TextXAlignment.Right,
 		}),
 
 		Content = React.createElement("Frame", {
@@ -38,7 +39,7 @@ local function Credits(props)
 			}),
 
 			Developer = React.createElement("TextLabel", {
-				Text = "DIRECTOR\nMalik Mauludie",
+				Text = "DEVELOPER\nMalik Mauludie",
 				Size = UDim2.new(1, 0, 0, 80),
 				BackgroundTransparency = 1,
 				TextColor3 = Color3.fromRGB(180, 180, 180),
@@ -46,9 +47,17 @@ local function Credits(props)
 				Font = Enum.Font.Bodoni,
 				RichText = true,
 			}),
-
-			Sound = React.createElement("TextLabel", {
-				Text = "AUDIO DESIGN\nRoblox Library",
+			GameDesigner = React.createElement("TextLabel", {
+				Text = "GAME DESIGNER\nIrfan Nugraha",
+				Size = UDim2.new(1, 0, 0, 80),
+				BackgroundTransparency = 1,
+				TextColor3 = Color3.fromRGB(180, 180, 180),
+				TextScaled = true,
+				Font = Enum.Font.Bodoni,
+				RichText = true,
+			}),
+			SoundDesigner = React.createElement("TextLabel", {
+				Text = "SOUND DESIGNER\nRendi",
 				Size = UDim2.new(1, 0, 0, 80),
 				BackgroundTransparency = 1,
 				TextColor3 = Color3.fromRGB(180, 180, 180),
@@ -68,7 +77,7 @@ local function Credits(props)
 			Font = Enum.Font.Bodoni,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			[React.Event.Activated] = props.onClose,
-		})
+		}),
 	})
 end
 

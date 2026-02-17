@@ -4,13 +4,19 @@ local Packages = ReplicatedStorage.Packages
 local React = require(Packages.react)
 local Credits = require(script.Parent.Credits)
 local Settings = require(script.Parent.Settings)
+local LoadGame = require(script.Parent.LoadGame)
+local EpisodeSelect = require(script.Parent.EpisodeSelect)
+local LoadingScreen = require(script.Parent.LoadingScreen)
+local HUD = require(script.Parent.HUD)
 local PauseMenu = require(script.Parent.PauseMenu)
 local MenuButton = require(script.Parent.MenuButton)
 
 local function MainMenu()
 	local currentPage, setCurrentPage = React.useState("Menu")
 	local isPlaying, setIsPlaying = React.useState(false)
+	local isLoading, setIsLoading = React.useState(false) -- Loading State
 	local inGamePage, setInGamePage = React.useState("None") -- "None", "Paused", "Settings"
+	local selectedEpisode, setSelectedEpisode = React.useState("EPISODE 1: THE ARRIVAL")
 
 	-- Handle Input for Pausing
 	React.useEffect(function()
@@ -18,7 +24,7 @@ local function MainMenu()
 			return
 		end
 
-		local connection = UserInputService.InputBegan:Connect(function(input, gameProcessed)
+		local connection = UserInputService.InputBegan:Connect(function(input, _gameProcessed)
 			if input.KeyCode == Enum.KeyCode.P then
 				setInGamePage(function(prev)
 					if prev == "None" then
@@ -52,12 +58,30 @@ local function MainMenu()
 		end
 	end, { isPlaying, inGamePage })
 
+	if isLoading then
+		return React.createElement("ScreenGui", {
+			IgnoreGuiInset = true,
+			ResetOnSpawn = false,
+			DisplayOrder = 100, -- Ensure it's on top
+			ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+		}, {
+			LoadingScreen = React.createElement(LoadingScreen, {
+				onFinished = function()
+					setIsLoading(false)
+					setIsPlaying(true)
+				end,
+			})
+		})
+	end
+
 	if isPlaying then
 		return React.createElement("ScreenGui", {
 			IgnoreGuiInset = true,
 			ResetOnSpawn = false,
 			DisplayOrder = 10,
 		}, {
+			HUD = (inGamePage == "None") and React.createElement(HUD),
+
 			PauseMenu = (inGamePage == "Paused") and React.createElement(PauseMenu, {
 				onResume = function()
 					setInGamePage("None")
@@ -65,7 +89,7 @@ local function MainMenu()
 				onSettings = function()
 					setInGamePage("Settings")
 				end,
-				onQuit = function()
+				onEpisodeSelect = function()
 					setIsPlaying(false)
 					setInGamePage("None")
 					setCurrentPage("Menu")
@@ -91,7 +115,7 @@ local function MainMenu()
 		}, {
 			-- Vignette Effect (Top/Bottom gradient simulation)
 			VignetteTop = React.createElement("Frame", {
-				Size = UDim2.new(1, 0, 0.2, 0),
+				Size = UDim2.fromScale(1, 0.2),
 				Position = UDim2.fromScale(0, 0),
 				BackgroundColor3 = Color3.fromRGB(0, 0, 0),
 				BackgroundTransparency = 0.5,
@@ -99,7 +123,7 @@ local function MainMenu()
 				ZIndex = 0,
 			}),
 			VignetteBottom = React.createElement("Frame", {
-				Size = UDim2.new(1, 0, 0.2, 0),
+				Size = UDim2.fromScale(1, 0.2),
 				Position = UDim2.fromScale(0, 0.8),
 				BackgroundColor3 = Color3.fromRGB(0, 0, 0),
 				BackgroundTransparency = 0.5,
@@ -145,7 +169,7 @@ local function MainMenu()
 					Text = "NEW GAME",
 					LayoutOrder = 1,
 					OnClick = function()
-						setIsPlaying(true)
+						setIsLoading(true)
 					end,
 				}),
 
@@ -153,13 +177,21 @@ local function MainMenu()
 					Text = "LOAD GAME",
 					LayoutOrder = 2,
 					OnClick = function()
-						print("Load Game clicked")
+						setCurrentPage("LoadGame")
+					end,
+				}),
+
+				EpisodeSelect = React.createElement(MenuButton, {
+					Text = "EPISODE",
+					LayoutOrder = 3,
+					OnClick = function()
+						setCurrentPage("EpisodeSelect")
 					end,
 				}),
 
 				Settings = React.createElement(MenuButton, {
 					Text = "OPTIONS",
-					LayoutOrder = 3,
+					LayoutOrder = 4,
 					OnClick = function()
 						setCurrentPage("Settings")
 					end,
@@ -167,17 +199,9 @@ local function MainMenu()
 
 				Credits = React.createElement(MenuButton, {
 					Text = "CREDITS",
-					LayoutOrder = 4,
-					OnClick = function()
-						setCurrentPage("Credits")
-					end,
-				}),
-
-				Quit = React.createElement(MenuButton, {
-					Text = "QUIT GAME",
 					LayoutOrder = 5,
 					OnClick = function()
-						game:Shutdown()
+						setCurrentPage("Credits")
 					end,
 				}),
 			}),
@@ -194,10 +218,39 @@ local function MainMenu()
 				Font = Enum.Font.RobotoMono,
 				TextXAlignment = Enum.TextXAlignment.Right,
 			}),
+
+			-- Selected Episode Display
+			SelectedEpisode = React.createElement("TextLabel", {
+				Text = "SELECTED: " .. selectedEpisode,
+				Size = UDim2.fromScale(0.3, 0.04),
+				Position = UDim2.fromScale(0.95, 0.9),
+				AnchorPoint = Vector2.new(1, 1),
+				BackgroundTransparency = 1,
+				TextColor3 = Color3.fromRGB(150, 0, 0),
+				TextScaled = true,
+				Font = Enum.Font.Bodoni,
+				TextXAlignment = Enum.TextXAlignment.Right,
+			}),
 		}),
 
 		Settings = (currentPage == "Settings") and React.createElement(Settings, {
 			onClose = function()
+				setCurrentPage("Menu")
+			end,
+		}),
+
+		LoadGame = (currentPage == "LoadGame") and React.createElement(LoadGame, {
+			onClose = function()
+				setCurrentPage("Menu")
+			end,
+		}),
+
+		EpisodeSelect = (currentPage == "EpisodeSelect") and React.createElement(EpisodeSelect, {
+			onClose = function()
+				setCurrentPage("Menu")
+			end,
+			onSelectEpisode = function(episodeTitle)
+				setSelectedEpisode(episodeTitle)
 				setCurrentPage("Menu")
 			end,
 		}),

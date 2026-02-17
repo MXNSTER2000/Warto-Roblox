@@ -14,7 +14,7 @@ local function MenuButton(props)
 		Font = Enum.Font.Bodoni, -- Horror/Classic style
 		TextXAlignment = Enum.TextXAlignment.Left,
 		LayoutOrder = props.LayoutOrder,
-		
+
 		[React.Event.MouseEnter] = function()
 			setIsHovered(true)
 		end,
@@ -26,16 +26,16 @@ local function MenuButton(props)
 		-- Glow/Underline effect on hover
 		Glow = isHovered and React.createElement("Frame", {
 			Size = UDim2.new(0, 4, 1, 0),
-			Position = UDim2.new(0, -10, 0, 0),
+			Position = UDim2.fromOffset(-10, 0),
 			BackgroundColor3 = Color3.fromRGB(200, 0, 0),
 			BorderSizePixel = 0,
 		}),
-		
+
 		-- Subtle text shadow for depth
 		Shadow = React.createElement("TextLabel", {
 			Text = props.Text,
 			Size = UDim2.fromScale(1, 1),
-			Position = UDim2.new(0, 2, 0, 2),
+			Position = UDim2.fromOffset(2, 2),
 			BackgroundTransparency = 1,
 			TextColor3 = Color3.fromRGB(0, 0, 0),
 			TextTransparency = 0.5,
@@ -43,7 +43,7 @@ local function MenuButton(props)
 			Font = Enum.Font.Bodoni,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			ZIndex = 0,
-		})
+		}),
 	})
 end
 
