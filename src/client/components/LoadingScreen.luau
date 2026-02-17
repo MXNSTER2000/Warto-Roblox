@@ -7,22 +7,35 @@ local function LoadingScreen(props)
 	local progress, setProgress = React.useState(0)
 	local rotation, setRotation = React.useState(0)
 	local pulse, setPulse = React.useState(0)
+	
+	-- Glitch/Cryptic Text State
+	local crypticText, setCrypticText = React.useState("INITIALIZING")
+	local glitchOffset, setGlitchOffset = React.useState(UDim2.new())
+	local textTransparency, setTextTransparency = React.useState(0.5)
 
 	-- Mock Loading Progress & Animation Loop
 	React.useEffect(function()
 		local connection
 		local currentProgress = 0
 		local time = 0
+		local lastGlitchTime = 0
+		
+		-- Pool of cryptic strings
+		local runes = {
+			"0x4F", "SYSTEM_FAIL", "†", "‡", "UNKNOWN", 
+			"WAKE UP", "...", "///", "RUN", "DON'T LOOK",
+			"ERROR 404", "CORRUPTED", "SECTOR 7", "99.9%",
+			"👁", "null", "void", ":::", "ø"
+		}
 		
 		connection = RunService.Heartbeat:Connect(function(dt)
 			time = time + dt
 			
 			-- Progress Logic
 			if currentProgress < 1 then
-				-- Non-linear loading simulation
 				local increment = math.random() * 0.5 * dt
 				if currentProgress > 0.8 then
-					increment = increment * 0.2 -- Slow down at the end
+					increment = increment * 0.2
 				end
 				currentProgress = math.min(currentProgress + increment, 1)
 				setProgress(currentProgress)
@@ -34,8 +47,28 @@ local function LoadingScreen(props)
 			end
 
 			-- Animation Logic
-			setRotation(time * 45) -- 45 degrees per second
-			setPulse(math.sin(time * 2) * 0.5 + 0.5) -- 0 to 1 pulse
+			setRotation(time * 45)
+			setPulse(math.sin(time * 2) * 0.5 + 0.5)
+
+			-- Cryptic Text Glitch Logic
+			if time - lastGlitchTime > math.random(0.1, 0.5) then
+				lastGlitchTime = time
+				
+				-- Chance to change text
+				if math.random() > 0.7 then
+					setCrypticText(runes[math.random(1, #runes)])
+				end
+				
+				-- Glitch Jitter
+				local jitter = 2 -- pixels
+				setGlitchOffset(UDim2.fromOffset(math.random(-jitter, jitter), math.random(-jitter, jitter)))
+				setTextTransparency(math.random(3, 8) / 10)
+			else
+				-- Stabilize occasionally
+				if math.random() > 0.9 then
+					setGlitchOffset(UDim2.new())
+				end
+			end
 		end)
 
 		return function()
@@ -46,7 +79,6 @@ local function LoadingScreen(props)
 	return React.createElement("Frame", {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundColor3 = Color3.fromRGB(0, 0, 0), -- Pure Black Background
-		-- Removed ZIndex=100 to prevent occlusion issues
 	}, {
 		-- Dynamic Vignette / Pulse Overlay
 		Vignette = React.createElement("ImageLabel", {
@@ -54,11 +86,10 @@ local function LoadingScreen(props)
 			Position = UDim2.fromScale(0.5, 0.5),
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			BackgroundTransparency = 1,
-			Image = "rbxassetid://0", -- Placeholder for vignette if available, or use gradient
+			Image = "rbxassetid://0", -- Placeholder
 			ImageColor3 = Color3.fromRGB(50, 0, 0),
-			ImageTransparency = 0.8 + (pulse * 0.1), -- Subtle pulse
+			ImageTransparency = 0.8 + (pulse * 0.1),
 		}, {
-			-- Using UIGradient as a fallback for vignette image
 			Gradient = React.createElement("UIGradient", {
 				Color = ColorSequence.new({
 					ColorSequenceKeypoint.new(0, Color3.fromRGB(0,0,0)),
@@ -72,15 +103,33 @@ local function LoadingScreen(props)
 				Rotation = 90
 			})
 		}),
+		
+		-- Top Right Cryptic Text (NEW)
+		CrypticContainer = React.createElement("Frame", {
+			Size = UDim2.fromScale(0.2, 0.1),
+			Position = UDim2.fromScale(0.95, 0.05) + glitchOffset, -- Apply jitter
+			AnchorPoint = Vector2.new(1, 0),
+			BackgroundTransparency = 1,
+		}, {
+			GlitchText = React.createElement("TextLabel", {
+				Text = crypticText,
+				Size = UDim2.fromScale(1, 1),
+				BackgroundTransparency = 1,
+				TextColor3 = Color3.fromRGB(150, 0, 0), -- Dark Red
+				TextScaled = true,
+				Font = Enum.Font.RobotoMono, -- Tech/Code feel
+				TextXAlignment = Enum.TextXAlignment.Right,
+				TextTransparency = textTransparency,
+			})
+		}),
 
 		-- Central Animated Artifact
 		ArtifactContainer = React.createElement("Frame", {
-			Size = UDim2.fromScale(0.2, 0.2), -- Relative size
+			Size = UDim2.fromScale(0.2, 0.2),
 			Position = UDim2.fromScale(0.5, 0.45),
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			BackgroundTransparency = 1,
 		}, {
-			-- Outer Ring
 			Outer = React.createElement("Frame", {
 				Size = UDim2.fromScale(1, 1),
 				AnchorPoint = Vector2.new(0.5, 0.5),
@@ -98,7 +147,6 @@ local function LoadingScreen(props)
 				})
 			}),
 
-			-- Middle Ring (Reverse Rotation)
 			Middle = React.createElement("Frame", {
 				Size = UDim2.fromScale(0.7, 0.7),
 				AnchorPoint = Vector2.new(0.5, 0.5),
@@ -108,7 +156,7 @@ local function LoadingScreen(props)
 				Rotation = -rotation * 1.5,
 				BorderSizePixel = 0,
 			}, {
-				UICorner = React.createElement("UICorner", { CornerRadius = UDim.new(0, 4) }), -- Sharp diamond
+				UICorner = React.createElement("UICorner", { CornerRadius = UDim.new(0, 4) }),
 				Stroke = React.createElement("UIStroke", {
 					Color = Color3.fromRGB(255, 255, 255),
 					Thickness = 1,
@@ -116,7 +164,6 @@ local function LoadingScreen(props)
 				})
 			}),
 
-			-- Inner Core (Pulse Scale)
 			Core = React.createElement("Frame", {
 				Size = UDim2.fromScale(0.3, 0.3),
 				AnchorPoint = Vector2.new(0.5, 0.5),
@@ -125,14 +172,14 @@ local function LoadingScreen(props)
 				BackgroundTransparency = 0.2,
 				Rotation = rotation * 0.5,
 			}, {
-				UICorner = React.createElement("UICorner", { CornerRadius = UDim.new(1, 0) }), -- Circle
+				UICorner = React.createElement("UICorner", { CornerRadius = UDim.new(1, 0) }),
 				Scale = React.createElement("UIScale", {
-					Scale = 0.8 + (pulse * 0.4) -- Pulse size
+					Scale = 0.8 + (pulse * 0.4)
 				})
 			})
 		}),
 		
-		-- Loading Text (Centralized below artifact)
+		-- Loading Text
 		LoadingStatus = React.createElement("Frame", {
 			Size = UDim2.fromScale(1, 0.2),
 			Position = UDim2.fromScale(0.5, 0.65),
@@ -146,7 +193,7 @@ local function LoadingScreen(props)
 				TextColor3 = Color3.fromRGB(200, 200, 200),
 				TextScaled = true,
 				Font = Enum.Font.Bodoni,
-				TextTransparency = 0.2 + (pulse * 0.3), -- Fade text slightly
+				TextTransparency = 0.2 + (pulse * 0.3),
 			}),
 			
 			SubText = React.createElement("TextLabel", {
@@ -161,40 +208,36 @@ local function LoadingScreen(props)
 			})
 		}),
 
-		-- Bottom Bar Container (Restored)
+		-- Bottom Bar Container
 		BottomContainer = React.createElement("Frame", {
 			Size = UDim2.fromScale(1, 1),
 			BackgroundTransparency = 1,
 		}, {
-			-- Progress Percentage
 			Percentage = React.createElement("TextLabel", {
 				Text = string.format("%d%%", math.floor(progress * 100)),
 				Size = UDim2.fromScale(0.1, 0.05),
 				Position = UDim2.fromScale(0.95, 0.85),
 				AnchorPoint = Vector2.new(1, 0),
 				BackgroundTransparency = 1,
-				TextColor3 = Color3.fromRGB(150, 0, 0), -- Blood Red Accent
+				TextColor3 = Color3.fromRGB(150, 0, 0),
 				TextScaled = true,
 				Font = Enum.Font.Bodoni,
 				TextXAlignment = Enum.TextXAlignment.Right,
 			}),
 
-			-- Progress Bar Background
 			ProgressBarBg = React.createElement("Frame", {
-				Size = UDim2.fromScale(0.3, 0.005), -- Thin, sleek line
+				Size = UDim2.fromScale(0.3, 0.005),
 				Position = UDim2.fromScale(0.65, 0.91),
 				BackgroundColor3 = Color3.fromRGB(30, 30, 30),
 				BorderSizePixel = 0,
 			}, {
-				-- Progress Bar Fill
 				Fill = React.createElement("Frame", {
 					Size = UDim2.fromScale(progress, 1),
-					BackgroundColor3 = Color3.fromRGB(150, 0, 0), -- Blood Red
+					BackgroundColor3 = Color3.fromRGB(150, 0, 0),
 					BorderSizePixel = 0,
 				})
 			}),
 
-			-- Optional: Random Flavor Text / Tip
 			Tip = React.createElement("TextLabel", {
 				Text = "TIP: Sound is key. Listen for footsteps.",
 				Size = UDim2.fromScale(0.5, 0.03),
