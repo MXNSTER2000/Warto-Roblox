@@ -4,9 +4,25 @@ local React = require(Packages.react)
 local UserInputService = game:GetService("UserInputService")
 local FlashlightController = require(script.Parent.Parent.controllers.FlashlightController)
 
+-- Mobile Controls Layout
+local MobileControlsLayout = {
+	ClusterPosition = UDim2.fromScale(1.1, 1),
+	ClusterSize = UDim2.fromOffset(250, 250),
+
+	InteractButton = {
+		Position = UDim2.fromScale(0.3, 0.4),
+		Size = UDim2.fromOffset(60, 60),
+	},
+
+	FlashlightButton = {
+		Position = UDim2.fromScale(0.1, 0.7),
+		Size = UDim2.fromOffset(60, 60),
+	},
+}
+
 local function HUD()
 	-- Mock State
-	local health = 0.75 -- 75%
+	local health = 1.0 -- 100%
 	local stamina = 1.0 -- 100%
 	local battery = 0.85 -- 85%
 	local objective = "Find the fuse for the generator."
@@ -27,19 +43,42 @@ local function HUD()
 	}, {
 		-- Dynamic Vignette (Health Indication)
 		DamageOverlay = React.createElement("Frame", {
-			Size = UDim2.fromScale(1, 1),
-			BackgroundColor3 = Color3.fromRGB(50, 0, 0),
-			BackgroundTransparency = 0.8 + (health * 0.2),
+			Size = UDim2.fromScale(1.2, 1.2), -- Scale up to ensure full coverage
+			Position = UDim2.fromScale(-0.1, -0.1),
+			BackgroundColor3 = Color3.fromRGB(0, 0, 0), -- Black base for vignette
+			BackgroundTransparency = 1,
 			Visible = health < 1,
 			ZIndex = 0,
 		}, {
-			UIGradient = React.createElement("UIGradient", {
-				Transparency = NumberSequence.new({
-					NumberSequenceKeypoint.new(0, 0),
-					NumberSequenceKeypoint.new(0.4, 1),
-					NumberSequenceKeypoint.new(0.6, 1),
-					NumberSequenceKeypoint.new(1, 0),
+			-- Vignette Image (Simulated with Gradient for now, better with ImageLabel)
+			VignetteImage = React.createElement("ImageLabel", {
+				Size = UDim2.fromScale(1, 1),
+				BackgroundTransparency = 1,
+				Image = "rbxassetid://0", -- Placeholder for actual vignette texture
+				ImageColor3 = Color3.fromRGB(255, 0, 0),
+				ImageTransparency = 0.5 + (health * 0.5), -- Fades out as health increases
+			}, {
+				-- Fallback Gradient if image fails or is empty
+				UIGradient = React.createElement("UIGradient", {
+					Transparency = NumberSequence.new({
+						NumberSequenceKeypoint.new(0, 1),
+						NumberSequenceKeypoint.new(0.2, 0.5), -- Dark corners
+						NumberSequenceKeypoint.new(1, 0), -- Clear center? Inverted...
+						-- Actually vignette needs dark corners.
+						-- Gradient on ImageColor3 affects visibility.
+						-- Let's stick to a Frame with a hole punch if possible, but UIGradient is easier.
+						-- Radial gradient: Center (1 transparency) -> Edges (0 transparency)
+					}),
+					Rotation = 90, -- Rotate to try and cover corners better if linear
 				}),
+			}),
+
+			-- Red Pulse Overlay
+			Pulse = React.createElement("Frame", {
+				Size = UDim2.fromScale(1, 1),
+				BackgroundColor3 = Color3.fromRGB(150, 0, 0),
+				BackgroundTransparency = 0.8 + (health * 0.2),
+				BorderSizePixel = 0,
 			}),
 		}),
 
@@ -72,9 +111,9 @@ local function HUD()
 			}),
 		}),
 
-		-- Player Status (Top Left for Mobile to clear thumb area, Bottom Left for PC)
+		-- Player Status (Unified for Mobile & PC - Bottom Left)
 		StatusPanel = React.createElement("Frame", {
-			Position = isMobile and UDim2.fromScale(0.05, 0.08) or UDim2.fromScale(0.02, 0.92),
+			Position = isMobile and UDim2.fromScale(0.05, 0.05) or UDim2.fromScale(0.02, 0.92), -- Top-Left on Mobile (Clears Thumb), Bottom-Left on PC
 			Size = isMobile and UDim2.fromScale(0.25, 0.08) or UDim2.fromScale(0.15, 0.05),
 			BackgroundTransparency = 1,
 		}, {
@@ -86,7 +125,7 @@ local function HUD()
 
 			-- Health Bar
 			HealthContainer = React.createElement("Frame", {
-				Size = UDim2.new(1, 0, 0, isMobile and 10 or 6), -- Thicker on mobile
+				Size = UDim2.new(1, 0, 0, isMobile and 12 or 6), -- Thicker on mobile
 				BackgroundColor3 = Color3.fromRGB(20, 0, 0),
 				BorderSizePixel = 0,
 				LayoutOrder = 1,
@@ -103,7 +142,7 @@ local function HUD()
 
 			-- Stamina Bar
 			StaminaContainer = React.createElement("Frame", {
-				Size = UDim2.new(0.8, 0, 0, isMobile and 6 or 4), -- Thicker on mobile
+				Size = UDim2.new(0.8, 0, 0, isMobile and 8 or 4), -- Thicker on mobile
 				BackgroundColor3 = Color3.fromRGB(20, 20, 20),
 				BorderSizePixel = 0,
 				BackgroundTransparency = 0.2,
@@ -120,8 +159,7 @@ local function HUD()
 			}),
 		}),
 
-		-- Tools / Battery (PC Only: Bottom Right)
-		-- On mobile, battery will be near the toggle button
+		-- PC Only Tools Panel (Bottom Right)
 		ToolsPanel = not isMobile and React.createElement("Frame", {
 			Position = UDim2.fromScale(0.85, 0.9),
 			Size = UDim2.fromScale(0.13, 0.07),
@@ -151,144 +189,91 @@ local function HUD()
 				}),
 			}),
 		}),
-		
-		-- Mobile Controls Container
+
+		-- Mobile Controls Container (Right Side / MOBA Style)
 		MobileControls = isMobile and React.createElement("Frame", {
 			Size = UDim2.fromScale(1, 1),
 			BackgroundTransparency = 1,
 		}, {
-			-- Visual Analog Stick (Left Thumb)
-			JoystickArea = React.createElement("Frame", {
-				Size = UDim2.fromScale(0.2, 0.35), -- Roughly 1/5th screen width
-				Position = UDim2.fromScale(0.1, 0.6),
+			-- Control Cluster (Bottom Right)
+			Cluster = React.createElement("Frame", {
+				Size = MobileControlsLayout.ClusterSize,
+				Position = MobileControlsLayout.ClusterPosition,
+				AnchorPoint = Vector2.new(1, 1),
 				BackgroundTransparency = 1,
 			}, {
-				OuterRing = React.createElement("Frame", {
-					Size = UDim2.fromOffset(120, 120),
+
+				-- Main Action Button (Interact) - The "Attack" button equivalent
+				InteractBtn = React.createElement("TextButton", {
+					Text = "✋",
+					Size = MobileControlsLayout.InteractButton.Size,
+					Position = MobileControlsLayout.InteractButton.Position, -- Center of the cluster relative to thumb
 					AnchorPoint = Vector2.new(0.5, 0.5),
-					Position = UDim2.fromScale(0.5, 0.5),
 					BackgroundColor3 = Color3.fromRGB(0, 0, 0),
-					BackgroundTransparency = 0.6,
+					BackgroundTransparency = 0.5,
+					TextColor3 = Color3.fromRGB(255, 255, 255),
+					TextSize = 32,
+					Font = Enum.Font.GothamBold,
+					AutoButtonColor = true,
 				}, {
-					UICorner = React.createElement("UICorner", { CornerRadius = UDim.new(1, 0) }),
 					UIStroke = React.createElement("UIStroke", {
 						Color = Color3.fromRGB(200, 200, 200),
 						Transparency = 0.5,
-						Thickness = 2,
+						Thickness = 3,
 					}),
-					-- Inner Knob (Visual only, centered)
-					Knob = React.createElement("Frame", {
-						Size = UDim2.fromScale(0.4, 0.4),
-						AnchorPoint = Vector2.new(0.5, 0.5),
-						Position = UDim2.fromScale(0.5, 0.5),
-						BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-						BackgroundTransparency = 0.5,
-					}, {
-						UICorner = React.createElement("UICorner", { CornerRadius = UDim.new(1, 0) })
-					})
-				})
-			}),
-
-			-- Action Buttons Area (Right Thumb)
-			ActionButtons = React.createElement("Frame", {
-				Size = UDim2.fromScale(0.3, 0.4),
-				Position = UDim2.fromScale(0.65, 0.55),
-				BackgroundTransparency = 1,
-			}, {
-				-- Interact Button (Big, Primary action)
-				InteractBtn = React.createElement("TextButton", {
-					Text = "E", -- Icon placeholder
-					Size = UDim2.fromOffset(80, 80),
-					Position = UDim2.fromScale(0.1, 0.3),
-					BackgroundColor3 = Color3.fromRGB(0, 0, 0),
-					BackgroundTransparency = 0.5,
-					TextColor3 = Color3.fromRGB(255, 255, 255),
-					TextScaled = true,
-					Font = Enum.Font.Oswald,
-				}, {
 					UICorner = React.createElement("UICorner", { CornerRadius = UDim.new(1, 0) }),
-					UIStroke = React.createElement("UIStroke", {
-						Color = Color3.fromRGB(200, 200, 200),
-						Transparency = 0.3,
-						Thickness = 2,
-					}),
-					Label = React.createElement("TextLabel", {
-						Text = "INTERACT",
-						Size = UDim2.fromScale(1, 0.3),
-						Position = UDim2.fromScale(0, -0.4),
-						BackgroundTransparency = 1,
-						TextColor3 = Color3.fromRGB(200, 200, 200),
-						TextScaled = true,
-						Font = Enum.Font.RobotoMono,
-					})
 				}),
 
-				-- Jump Button (Bottom Right)
-				JumpBtn = React.createElement("TextButton", {
-					Text = "▲", -- Jump icon placeholder
-					Size = UDim2.fromOffset(70, 70),
-					Position = UDim2.fromScale(0.6, 0.5), -- Offset to the right/down
-					BackgroundColor3 = Color3.fromRGB(0, 0, 0),
-					BackgroundTransparency = 0.5,
-					TextColor3 = Color3.fromRGB(255, 255, 255),
-					TextScaled = true,
-					Font = Enum.Font.Oswald,
-					[React.Event.Activated] = function()
-						local player = game.Players.LocalPlayer
-						if player and player.Character then
-							local humanoid = player.Character:FindFirstChild("Humanoid")
-							if humanoid then
-								humanoid.Jump = true
-							end
-						end
-					end,
-				}, {
-					UICorner = React.createElement("UICorner", { CornerRadius = UDim.new(1, 0) }),
-					UIStroke = React.createElement("UIStroke", {
-						Color = Color3.fromRGB(200, 200, 200),
-						Transparency = 0.3,
-						Thickness = 2,
-					})
-				}),
-
-				-- Flashlight Toggle (Top Center relative to thumb arc)
+				-- Flashlight Toggle - Satellite Button 1
 				FlashlightBtn = React.createElement("TextButton", {
-					Text = "🔦", -- Flashlight icon placeholder
-					Size = UDim2.fromOffset(50, 50),
-					Position = UDim2.fromScale(0.5, -0.1), -- Above jump/interact
+					Text = "🔦",
+					Size = MobileControlsLayout.FlashlightButton.Size,
+					Position = MobileControlsLayout.FlashlightButton.Position, -- Bottom Left of interact
+					AnchorPoint = Vector2.new(0.5, 0.5),
 					BackgroundColor3 = Color3.fromRGB(0, 0, 0),
 					BackgroundTransparency = 0.5,
 					TextColor3 = Color3.fromRGB(255, 230, 150),
-					TextScaled = true,
-					Font = Enum.Font.Oswald,
+					TextSize = 24,
+					Font = Enum.Font.GothamBold,
 					[React.Event.Activated] = function()
 						FlashlightController.Toggle()
 					end,
 				}, {
-					UICorner = React.createElement("UICorner", { CornerRadius = UDim.new(1, 0) }),
 					UIStroke = React.createElement("UIStroke", {
 						Color = Color3.fromRGB(255, 230, 150),
-						Transparency = 0.3,
+						Transparency = 0.5,
 						Thickness = 2,
 					}),
-					-- Battery Indicator (Mini)
-					BatteryLevel = React.createElement("Frame", {
-						Size = UDim2.fromScale(0.8, 0.1),
-						Position = UDim2.fromScale(0.1, 1.1),
-						BackgroundColor3 = Color3.fromRGB(50, 50, 50),
-						BorderSizePixel = 0,
+					UICorner = React.createElement("UICorner", { CornerRadius = UDim.new(1, 0) }),
+
+					-- Battery Indicator (Mini Ring)
+					BatteryRing = React.createElement("Frame", {
+						Size = UDim2.fromScale(1.1, 1.1),
+						AnchorPoint = Vector2.new(0.5, 0.5),
+						Position = UDim2.fromScale(0.5, 0.5),
+						BackgroundTransparency = 1,
 					}, {
-						Fill = React.createElement("Frame", {
-							Size = UDim2.fromScale(battery, 1),
-							BackgroundColor3 = Color3.fromRGB(255, 230, 150),
-							BorderSizePixel = 0,
-						})
-					})
-				})
-			})
+						UIStroke = React.createElement("UIStroke", {
+							Color = Color3.fromRGB(255, 230, 150),
+							Transparency = 0,
+							Thickness = 2,
+						}),
+						UIGradient = React.createElement("UIGradient", {
+							Rotation = 90,
+							Transparency = NumberSequence.new({
+								NumberSequenceKeypoint.new(0, 0),
+								NumberSequenceKeypoint.new(battery, 0),
+								NumberSequenceKeypoint.new(math.min(battery + 0.01, 1), 1),
+								NumberSequenceKeypoint.new(1, 1),
+							}),
+						}),
+						UICorner = React.createElement("UICorner", { CornerRadius = UDim.new(1, 0) }),
+					}),
+				}),
+			}),
 		}),
 
-		-- Crosshair (Visible on both if enabled)
+		-- Crosshair
 		Crosshair = showCrosshair and React.createElement("Frame", {
 			Size = UDim2.fromOffset(4, 4),
 			Position = UDim2.fromScale(0.5, 0.5),

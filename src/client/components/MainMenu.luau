@@ -7,12 +7,13 @@ local Settings = require(script.Parent.Settings)
 local LoadGame = require(script.Parent.LoadGame)
 local EpisodeSelect = require(script.Parent.EpisodeSelect)
 local LoadingScreen = require(script.Parent.LoadingScreen)
+local SplashScreen = require(script.Parent.SplashScreen)
 local HUD = require(script.Parent.HUD)
 local PauseMenu = require(script.Parent.PauseMenu)
 local MenuButton = require(script.Parent.MenuButton)
 
 local function MainMenu()
-	local currentPage, setCurrentPage = React.useState("Menu")
+	local currentPage, setCurrentPage = React.useState("Splash")
 	local isPlaying, setIsPlaying = React.useState(false)
 	local isLoading, setIsLoading = React.useState(false) -- Loading State
 	local inGamePage, setInGamePage = React.useState("None") -- "None", "Paused", "Settings"
@@ -74,7 +75,7 @@ local function MainMenu()
 					setIsLoading(false)
 					setIsPlaying(true)
 				end,
-			})
+			}),
 		})
 	end
 
@@ -111,6 +112,8 @@ local function MainMenu()
 	return React.createElement("ScreenGui", {
 		IgnoreGuiInset = true,
 		ResetOnSpawn = false,
+		DisplayOrder = 10,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 	}, {
 		Menu = (currentPage == "Menu") and React.createElement("Frame", {
 			Size = UDim2.fromScale(1, 1),
@@ -261,6 +264,12 @@ local function MainMenu()
 
 		Credits = (currentPage == "Credits") and React.createElement(Credits, {
 			onClose = function()
+				setCurrentPage("Menu")
+			end,
+		}),
+
+		SplashScreen = (currentPage == "Splash") and React.createElement(SplashScreen, {
+			onFinished = function()
 				setCurrentPage("Menu")
 			end,
 		}),
