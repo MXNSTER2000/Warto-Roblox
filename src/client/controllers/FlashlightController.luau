@@ -42,6 +42,10 @@ local function toggleFlashlight()
 	end
 end
 
+function FlashlightController.Toggle()
+	toggleFlashlight()
+end
+
 function FlashlightController.Start()
 	player.CharacterAdded:Connect(function(newCharacter)
 		character = newCharacter

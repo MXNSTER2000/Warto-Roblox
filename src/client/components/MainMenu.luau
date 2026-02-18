@@ -24,7 +24,11 @@ local function MainMenu()
 			return
 		end
 
-		local connection = UserInputService.InputBegan:Connect(function(input, _gameProcessed)
+		local connection = UserInputService.InputBegan:Connect(function(input, gameProcessed)
+			if gameProcessed then
+				return
+			end
+
 			if input.KeyCode == Enum.KeyCode.P then
 				setInGamePage(function(prev)
 					if prev == "None" then

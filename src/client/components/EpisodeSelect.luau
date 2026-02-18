@@ -70,12 +70,10 @@ local function EpisodeSelect(props)
 			EpisodeList = React.createElement(
 				React.Fragment,
 				{},
-				table.unpack((function()
+				(function()
 					local children = {}
 					for i, ep in ipairs(episodes) do
-						table.insert(
-							children,
-							React.createElement("Frame", {
+						children["Episode_" .. tostring(ep.id)] = React.createElement("Frame", {
 								LayoutOrder = i,
 								Size = UDim2.new(1, 0, 0, 150),
 								BackgroundColor3 = Color3.fromRGB(15, 15, 15),
@@ -154,10 +152,9 @@ local function EpisodeSelect(props)
 									}),
 								}),
 							})
-						)
 					end
 					return children
-				end)())
+				end)()
 			),
 		}),
 

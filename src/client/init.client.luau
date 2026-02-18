@@ -10,6 +10,11 @@ local MainMenu = require(script.components.MainMenu)
 -- Mount the UI to PlayerGui
 local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 
+local existingHandle = playerGui:FindFirstChild("ReactRoot")
+if existingHandle then
+	existingHandle:Destroy()
+end
+
 local handle = Instance.new("Folder")
 handle.Name = "ReactRoot"
 handle.Parent = playerGui

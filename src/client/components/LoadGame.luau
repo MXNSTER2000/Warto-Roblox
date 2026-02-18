@@ -70,12 +70,10 @@ local function LoadGame(props)
 			Slots = React.createElement(
 				React.Fragment,
 				{},
-				table.unpack((function()
+				(function()
 					local children = {}
 					for i, slot in ipairs(saveSlots) do
-						table.insert(
-							children,
-							React.createElement("TextButton", {
+						children["Slot_" .. tostring(slot.id)] = React.createElement("TextButton", {
 								LayoutOrder = i,
 								Size = UDim2.new(1, 0, 0, 100),
 								BackgroundColor3 = Color3.fromRGB(15, 15, 15),
@@ -134,10 +132,9 @@ local function LoadGame(props)
 									BorderSizePixel = 0,
 								}),
 							})
-						)
 					end
 					return children
-				end)())
+				end)()
 			),
 		}),
 

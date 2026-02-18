@@ -24,6 +24,8 @@ local function LoadingScreen(props)
 		local time = 0
 		local lastGlitchTime = 0
 		local lastLoadingGlitchTime = 0
+		local uiUpdateAccumulator = 0
+		local uiUpdateStep = 1 / 30
 
 		-- Pool of cryptic strings
 		local runes = {
@@ -64,6 +66,7 @@ local function LoadingScreen(props)
 
 		connection = RunService.Heartbeat:Connect(function(dt)
 			time = time + dt
+			uiUpdateAccumulator = uiUpdateAccumulator + dt
 
 			-- Progress Logic
 			if currentProgress < 1 then
@@ -72,15 +75,25 @@ local function LoadingScreen(props)
 					increment = increment * 0.2
 				end
 				currentProgress = math.min(currentProgress + increment, 1)
-				setProgress(currentProgress)
-			else
-				if props.onFinished then
-					props.onFinished()
+
+				if currentProgress >= 1 then
+					setProgress(1)
+					if props.onFinished then
+						task.defer(props.onFinished)
+					end
+					connection:Disconnect()
+					return
 				end
-				connection:Disconnect()
 			end
 
+			if uiUpdateAccumulator < uiUpdateStep then
+				return
+			end
+
+			uiUpdateAccumulator = uiUpdateAccumulator - uiUpdateStep
+
 			-- Animation Logic
+			setProgress(currentProgress)
 			setRotation(time * 45)
 			setPulse(math.sin(time * 2) * 0.5 + 0.5)
 
