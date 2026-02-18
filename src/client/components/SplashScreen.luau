@@ -87,8 +87,8 @@ local function SplashScreen(props)
 					local jX = math.random(-jitter, jitter)
 					local jY = math.random(-jitter / 2, jitter / 2)
 
-					setRedPos(TEXT_BASE + UDim2.fromOffset(jX, jY))
-					setBluePos(TEXT_BASE + UDim2.fromOffset(jX, jY)) -- Sync jitter or offset? Let's sync for "shake"
+					setRedPos(TEXT_BASE + UDim2.fromOffset(jX - 2, jY))
+					setBluePos(TEXT_BASE + UDim2.fromOffset(jX + 2, jY))
 
 					setRedSubPos(SUB_BASE + UDim2.fromOffset(jX, jY))
 					setBlueSubPos(SUB_BASE + UDim2.fromOffset(jX, jY))
@@ -145,7 +145,7 @@ local function SplashScreen(props)
 	-- Helper to create text layers without UIPadding binding complexity
 	local function CreateTextLayer(color, posBinding, transparency, zIndex)
 		return React.createElement("TextLabel", {
-			Text = "GEMINI STUDIOS",
+			Text = "GAMERHAB STUDIOS",
 			Size = UDim2.fromScale(1, 0.2),
 			Position = posBinding,
 			AnchorPoint = Vector2.new(0.5, 0.5),
