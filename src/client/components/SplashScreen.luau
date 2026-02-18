@@ -17,14 +17,14 @@ local function SplashScreen(props)
 	local mainTransparency, setMainTransparency = React.useBinding(1)
 	local aberrationTransparency, setAberrationTransparency = React.useBinding(1)
 	local scale, setScale = React.useBinding(1)
-	
+
 	-- Position bindings
 	local redPos, setRedPos = React.useBinding(UDim2.fromScale(0.5, 0.45))
 	local bluePos, setBluePos = React.useBinding(UDim2.fromScale(0.5, 0.45))
-	
+
 	local redSubPos, setRedSubPos = React.useBinding(UDim2.fromScale(0.5, 0.6))
 	local blueSubPos, setBlueSubPos = React.useBinding(UDim2.fromScale(0.5, 0.6))
-	
+
 	-- Text Bindings
 	local mainText, setMainText = React.useBinding("")
 	local subText, setSubText = React.useBinding("")
@@ -32,17 +32,17 @@ local function SplashScreen(props)
 	React.useEffect(function()
 		local connection
 		local startTime = os.clock()
-		
+
 		-- Animation Configuration
 		local DELAY = 0.5
 		local FADE_IN_DUR = 2.0
-		local HOLD_DUR = 3.5 
+		local HOLD_DUR = 3.5
 		local FADE_OUT_DUR = 1.0
-		
+
 		local TARGET_MAIN = "GAMERHUB STUDIOS"
 		local TARGET_SUB = "PRESENTS"
-		
-		-- Glitch Strings (Whole word replacement style, like LoadingScreen)
+
+		-- Glitch Strings
 		local GLITCH_PHRASES = {
 			"G4M3RHUB_ERR",
 			"SYSTEM_FAIL",
@@ -55,7 +55,6 @@ local function SplashScreen(props)
 			"FATAL_ERROR",
 			"DON'T LOOK",
 		}
-
 		local SUB_GLITCH_PHRASES = {
 			"P R E S E N T S",
 			"UNKNOWN",
@@ -63,108 +62,132 @@ local function SplashScreen(props)
 			"ERROR",
 			"0x00",
 		}
-		
-		-- Glitch State
+
+		-- State
 		local isGlitching = false
 		local glitchEndTime = 0
-		local nextGlitchTime = startTime + DELAY + FADE_IN_DUR + 0.5 -- Start glitches after reveal
+		local nextGlitchTime = startTime + DELAY + FADE_IN_DUR + 0.5
+
+		-- Throttling State
+		local lastScrambleTime = 0
+		local currentScramblePad = ""
+		local currentSubScramblePad = ""
 
 		connection = RunService.RenderStepped:Connect(function()
 			local now = os.clock()
 			local elapsed = now - startTime
 			local animTime = elapsed - DELAY
-			
+
 			local currentMainText = ""
 			local currentSubText = ""
-			
+
+			-- Update Scramble Pad (Throttled to 15fps)
+			-- This prevents the "white noise flicker" and makes it look like "computing"
+			if now - lastScrambleTime > 0.06 then
+				lastScrambleTime = now
+				currentScramblePad = ""
+				currentSubScramblePad = ""
+				for _ = 1, #TARGET_MAIN do
+					local r = math.random(33, 126)
+					currentScramblePad = currentScramblePad .. string.char(r)
+				end
+				for _ = 1, #TARGET_SUB do
+					local r = math.random(33, 126)
+					currentSubScramblePad = currentSubScramblePad .. string.char(r)
+				end
+			end
+
 			-- === Text Logic ===
-			
+
 			-- 1. Decrypt Phase (Reveal)
 			if animTime < (FADE_IN_DUR + 0.5) then
-				-- Fast Matrix Reveal
 				local progress = math.clamp(animTime / FADE_IN_DUR, 0, 1)
 				local solvedMain = math.floor(progress * #TARGET_MAIN)
-				
+
+				-- Construct Main Text
 				for i = 1, #TARGET_MAIN do
 					if i <= solvedMain then
 						currentMainText = currentMainText .. string.sub(TARGET_MAIN, i, i)
 					else
-						-- Random rune
-						local r = math.random(33, 126) -- ASCII printable
-						currentMainText = currentMainText .. string.char(r)
+						-- Use throttled scramble pad
+						currentMainText = currentMainText .. string.sub(currentScramblePad, i, i)
 					end
 				end
-				
+
 				-- Delayed Subtext
 				local subProgress = math.clamp((progress - 0.2) / 0.8, 0, 1)
 				local solvedSub = math.floor(subProgress * #TARGET_SUB)
-				
+
 				for i = 1, #TARGET_SUB do
 					if i <= solvedSub then
 						currentSubText = currentSubText .. string.sub(TARGET_SUB, i, i)
 					else
-						local r = math.random(33, 126)
-						currentSubText = currentSubText .. string.char(r)
+						currentSubText = currentSubText .. string.sub(currentSubScramblePad, i, i)
 					end
 				end
-				
+
 			-- 2. Hold Phase (With Whole-Word Glitch)
 			elseif animTime < (FADE_IN_DUR + HOLD_DUR) then
-				
 				if isGlitching then
 					if now > glitchEndTime then
 						isGlitching = false
-						nextGlitchTime = now + math.random(0.8, 2.5) -- Random interval
+						nextGlitchTime = now + math.random(0.8, 2.5)
 					else
 						-- === GLITCH ACTIVE ===
-						-- Hold a random phrase instead of flickering every frame
-						-- We use math.floor(now * X) as a seed to hold the phrase for a few frames
-						
-						local seed = math.floor(now * 5) -- Change glitch phrase 5 times a second (slower flicker)
+
+						local seed = math.floor(now * 5)
 						local rng = Random.new(seed)
-						
-						currentMainText = GLITCH_PHRASES[rng:NextInteger(1, #GLITCH_PHRASES)]
-						currentSubText = SUB_GLITCH_PHRASES[rng:NextInteger(1, #SUB_GLITCH_PHRASES)]
-						
+
+						-- Hybrid: 50% chance for scrambled "crypt" text, 50% chance for "cryptic phrases"
+						if rng:NextNumber() > 0.5 then
+							currentMainText = GLITCH_PHRASES[rng:NextInteger(1, #GLITCH_PHRASES)]
+							currentSubText = SUB_GLITCH_PHRASES[rng:NextInteger(1, #SUB_GLITCH_PHRASES)]
+						else
+							currentMainText = currentScramblePad
+							currentSubText = currentSubScramblePad
+						end
+
 						-- Heavy Shake
 						local jitter = 6
 						local jX = math.random(-jitter, jitter)
 						local jY = math.random(-jitter, jitter)
 						setRedPos(UDim2.fromScale(0.5, 0.45) + UDim2.fromOffset(jX, jY))
 						setBluePos(UDim2.fromScale(0.5, 0.45) + UDim2.fromOffset(-jX, -jY))
-						
+
 						setAberrationTransparency(0.4)
 					end
 				else
 					-- Normal State
 					currentMainText = TARGET_MAIN
 					currentSubText = TARGET_SUB
-					
+
 					if now > nextGlitchTime then
 						isGlitching = true
-						glitchEndTime = now + math.random(0.1, 0.3) -- Glitch lasts 0.1 - 0.3s
+						glitchEndTime = now + math.random(0.1, 0.3)
 					end
-					
-					-- Reset Aberration
+
 					setAberrationTransparency(0.8)
-					
-					-- Smooth Drift (Visual logic handled below overrides positions anyway)
+
+					-- Smooth subtle drift (Restoring position logic here for non-glitch state)
+					local drift = math.sin(now * 2) * 2
+					setRedPos(UDim2.fromScale(0.5, 0.45) + UDim2.fromOffset(drift, 0))
+					setBluePos(UDim2.fromScale(0.5, 0.45) + UDim2.fromOffset(-drift, 0))
+					setRedSubPos(UDim2.fromScale(0.5, 0.6) + UDim2.fromOffset(drift, 0))
+					setBlueSubPos(UDim2.fromScale(0.5, 0.6) + UDim2.fromOffset(-drift, 0))
 				end
 			else
 				-- Fade Out
 				currentMainText = TARGET_MAIN
 				currentSubText = TARGET_SUB
 			end
-			
+
 			setMainText(currentMainText)
 			setSubText(currentSubText)
 
-			
 			-- === Visual Animation Logic ===
-			
 			local TEXT_BASE = UDim2.fromScale(0.5, 0.45)
 			local SUB_BASE = UDim2.fromScale(0.5, 0.6)
-			
+
 			-- 1. Initial Delay
 			if elapsed < DELAY then
 				setMainTransparency(1)
@@ -172,60 +195,49 @@ local function SplashScreen(props)
 				setScale(0.9)
 				return
 			end
-			
+
 			-- 2. Fade In + Zoom In
 			if animTime < FADE_IN_DUR then
 				local alpha = animTime / FADE_IN_DUR
 				local easedAlpha = easeOutExpo(alpha)
-				
+
 				setMainTransparency(1 - easedAlpha)
-				-- Aberration fades out
 				if not isGlitching then
 					setAberrationTransparency(1 - easedAlpha * 0.5)
 				end
 				setScale(0.9 + (0.1 * easedAlpha))
-				
+
 				local drift = 2 * (1 - easedAlpha)
-				setRedPos(TEXT_BASE + UDim2.fromOffset(-drift, 0))
-				setBluePos(TEXT_BASE + UDim2.fromOffset(drift, 0))
-				setRedSubPos(SUB_BASE + UDim2.fromOffset(-drift, 0))
-				setBlueSubPos(SUB_BASE + UDim2.fromOffset(drift, 0))
-				
-			-- 3. Hold
+				-- Note: These positions are overridden by the logic above if glitching
+				if not isGlitching then
+					setRedPos(TEXT_BASE + UDim2.fromOffset(-drift, 0))
+					setBluePos(TEXT_BASE + UDim2.fromOffset(drift, 0))
+					setRedSubPos(SUB_BASE + UDim2.fromOffset(-drift, 0))
+					setBlueSubPos(SUB_BASE + UDim2.fromOffset(drift, 0))
+				end
+
+			-- 3. Hold (Logic handled in Text section for positions)
 			elseif animTime < (FADE_IN_DUR + HOLD_DUR) then
 				local holdTime = animTime - FADE_IN_DUR
 				local holdAlpha = holdTime / HOLD_DUR
-				
 				setMainTransparency(0)
 				setScale(1.0 + (0.05 * holdAlpha))
-				
-				if not isGlitching then
-					-- Smooth subtle drift
-					local drift = math.sin(now * 2) * 2
-					setRedPos(TEXT_BASE + UDim2.fromOffset(drift, 0))
-					setBluePos(TEXT_BASE + UDim2.fromOffset(-drift, 0))
-					
-					setRedSubPos(SUB_BASE + UDim2.fromOffset(drift, 0))
-					setBlueSubPos(SUB_BASE + UDim2.fromOffset(-drift, 0))
-				end
-				
+
 			-- 4. Fade Out
 			elseif animTime < (FADE_IN_DUR + HOLD_DUR + FADE_OUT_DUR) then
 				local fadeOutTime = animTime - (FADE_IN_DUR + HOLD_DUR)
 				local alpha = fadeOutTime / FADE_OUT_DUR
 				local easedAlpha = easeInQuad(alpha)
-				
+
 				setMainTransparency(easedAlpha)
 				setAberrationTransparency(easedAlpha)
 				setScale(1.05 + (0.1 * easedAlpha))
-				
+
 				local sep = 20 * easedAlpha
 				setRedPos(TEXT_BASE + UDim2.fromOffset(-sep, 0))
 				setBluePos(TEXT_BASE + UDim2.fromOffset(sep, 0))
-				
 				setRedSubPos(SUB_BASE + UDim2.fromOffset(-sep, 0))
 				setBlueSubPos(SUB_BASE + UDim2.fromOffset(sep, 0))
-				
 			else
 				-- Finished
 				if connection then
@@ -261,7 +273,7 @@ local function SplashScreen(props)
 		})
 	end
 
-    local function CreateSubTextLayer(textBinding, color, posBinding, transparency, zIndex)
+	local function CreateSubTextLayer(textBinding, color, posBinding, transparency, zIndex)
 		return React.createElement("TextLabel", {
 			Text = textBinding,
 			Size = UDim2.fromScale(1, 0.05),
@@ -292,14 +304,20 @@ local function SplashScreen(props)
 				Scale = scale,
 			}),
 
-			-- Chromatic Aberration Layers
+			-- Chromatic Aberration Layers (Background)
 			RedLayer = CreateTextLayer(mainText, Color3.fromRGB(255, 0, 0), redPos, aberrationTransparency, 1),
 			BlueLayer = CreateTextLayer(mainText, Color3.fromRGB(0, 255, 255), bluePos, aberrationTransparency, 1),
-            
-            RedSubLayer = CreateSubTextLayer(subText, Color3.fromRGB(255, 0, 0), redSubPos, aberrationTransparency, 1),
-			BlueSubLayer = CreateSubTextLayer(subText, Color3.fromRGB(0, 255, 255), blueSubPos, aberrationTransparency, 1),
 
-			-- Main White Layer
+			RedSubLayer = CreateSubTextLayer(subText, Color3.fromRGB(255, 0, 0), redSubPos, aberrationTransparency, 1),
+			BlueSubLayer = CreateSubTextLayer(
+				subText,
+				Color3.fromRGB(0, 255, 255),
+				blueSubPos,
+				aberrationTransparency,
+				1
+			),
+
+			-- Main White Layer (Foreground - High Z-Index)
 			MainText = React.createElement("TextLabel", {
 				Text = mainText,
 				Size = UDim2.fromScale(1, 0.2),
@@ -310,15 +328,15 @@ local function SplashScreen(props)
 				TextTransparency = mainTransparency,
 				Font = Enum.Font.Bodoni,
 				TextScaled = true,
-				ZIndex = 2,
+				ZIndex = 10, -- Ensure this is well above the aberration layers
 			}, {
 				Shadow = React.createElement("UIStroke", {
 					Color = Color3.fromRGB(0, 0, 0),
 					Thickness = 2,
 					Transparency = mainTransparency,
-				})
+				}),
 			}),
-			
+
 			SubText = React.createElement("TextLabel", {
 				Text = subText,
 				Size = UDim2.fromScale(1, 0.05),
@@ -329,9 +347,9 @@ local function SplashScreen(props)
 				TextTransparency = mainTransparency,
 				Font = Enum.Font.RobotoMono,
 				TextScaled = true,
-				ZIndex = 2,
+				ZIndex = 10, -- Ensure this is well above the aberration layers
 			}),
-		})
+		}),
 	})
 end
 
