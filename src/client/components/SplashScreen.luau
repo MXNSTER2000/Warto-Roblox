@@ -18,17 +18,16 @@ local function SplashScreen(props)
 	local aberrationTransparency, setAberrationTransparency = React.useBinding(1)
 	local scale, setScale = React.useBinding(1)
 
-	-- We will animate Position directly instead of UIPadding for stability
+	-- Position bindings
 	local redPos, setRedPos = React.useBinding(UDim2.fromScale(0.5, 0.45))
 	local bluePos, setBluePos = React.useBinding(UDim2.fromScale(0.5, 0.45))
 
-	-- Subtext positions
 	local redSubPos, setRedSubPos = React.useBinding(UDim2.fromScale(0.5, 0.6))
 	local blueSubPos, setBlueSubPos = React.useBinding(UDim2.fromScale(0.5, 0.6))
 
-	-- Cryptic Text Logic
-	local mainText, setMainText = React.useState("GAMERHUB STUDIOS")
-	local subText, setSubText = React.useState("PRESENTS")
+	-- Text Bindings
+	local mainText, setMainText = React.useBinding("")
+	local subText, setSubText = React.useBinding("")
 
 	React.useEffect(function()
 		local connection
@@ -37,71 +36,135 @@ local function SplashScreen(props)
 		-- Animation Configuration
 		local DELAY = 0.5
 		local FADE_IN_DUR = 2.0
-		local HOLD_DUR = 2.5
+		local HOLD_DUR = 3.5
 		local FADE_OUT_DUR = 1.0
+
+		local TARGET_MAIN = "GAMERHUB STUDIOS "
+		local TARGET_SUB = "PRESENTS"
+		local CIPHER_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*?<>+-"
 
 		-- Base positions
 		local TEXT_BASE = UDim2.fromScale(0.5, 0.45)
 		local SUB_BASE = UDim2.fromScale(0.5, 0.6)
 
-		-- Runes for cryptic text
-		local runes = {
-			"0x4F",
-			"†",
-			"‡",
-			"UNKNOWN",
-			"///",
-			"ERROR",
-			"SECTOR 7",
-			"99.9%",
-			"👁",
-			"null",
-			"void",
-			":::",
-			"ø",
-			"G...A...M...E",
-			"SYSTEM_FAIL",
-			"CORRUPTED",
-		}
-
-		local mainTextRunes = {
-			"G4M3RHUB",
-			"G-M-R-H-U-B",
-			"0xGAMER",
-			"HUB_ERROR",
-			"G.A.M.E.R",
-			"UNKNOWN_SOURCE",
-		}
-
-		local lastGlitchTime = 0
+		-- Glitch State for Hold Phase
+		local isGlitching = false
+		local glitchEndTime = 0
+		local nextGlitchTime = startTime + DELAY + FADE_IN_DUR + 0.5 -- Start glitches after reveal
 
 		connection = RunService.RenderStepped:Connect(function()
 			local now = os.clock()
 			local elapsed = now - startTime
+			local animTime = elapsed - DELAY
 
-			-- Cryptic Text Glitching
-			if elapsed > DELAY and elapsed < (DELAY + FADE_IN_DUR + HOLD_DUR) then
-				if now - lastGlitchTime > math.random(0.05, 0.2) then
-					lastGlitchTime = now
+			local currentMainText = ""
+			local currentSubText = ""
 
-					-- 20% chance to glitch main text
-					if math.random() > 0.5 then
-						setMainText(mainTextRunes[math.random(1, #mainTextRunes)])
+			-- === Text Logic ===
+
+			-- 1. Decrypt Phase (Reveal)
+			if animTime < (FADE_IN_DUR + 0.5) then -- Extend slightly into hold for full lock-in
+				-- Decryption Progress
+				local decryptDuration = FADE_IN_DUR
+				local progress = math.clamp(animTime / decryptDuration, 0, 1)
+				local solvedMain = math.floor(progress * #TARGET_MAIN)
+
+				-- Cipher Key (shifts constantly)
+				local shiftKey = math.floor(now * 15)
+
+				-- Build Main Text
+				for i = 1, #TARGET_MAIN do
+					if i <= solvedMain then
+						currentMainText = currentMainText .. string.sub(TARGET_MAIN, i, i)
 					else
-						setMainText("GAMERHUB STUDIOS")
-					end
-
-					-- 30% chance to glitch sub text
-					if math.random() > 0.7 then
-						setSubText(runes[math.random(1, #runes)])
-					else
-						setSubText("PRESENTS")
+						-- Shifting cipher char
+						local charCode = string.byte(string.sub(TARGET_MAIN, i, i))
+						if charCode >= 65 and charCode <= 90 then
+							local shifted = ((charCode - 65 + shiftKey + i) % 26) + 65
+							currentMainText = currentMainText .. string.char(shifted)
+						else
+							local r = (shiftKey + i) % #CIPHER_CHARS + 1
+							currentMainText = currentMainText .. string.sub(CIPHER_CHARS, r, r)
+						end
 					end
 				end
+
+				-- Build Sub Text (Delayed)
+				local subProgress = math.clamp((progress - 0.2) / 0.8, 0, 1)
+				local solvedSub = math.floor(subProgress * #TARGET_SUB)
+
+				for i = 1, #TARGET_SUB do
+					if i <= solvedSub then
+						currentSubText = currentSubText .. string.sub(TARGET_SUB, i, i)
+					else
+						local r = (shiftKey + i * 2) % #CIPHER_CHARS + 1
+						currentSubText = currentSubText .. string.sub(CIPHER_CHARS, r, r)
+					end
+				end
+
+			-- 2. Hold Phase (With Occasional Glitch)
+			elseif animTime < (FADE_IN_DUR + HOLD_DUR) then
+				-- Check Glitch Timer
+				if isGlitching then
+					if now > glitchEndTime then
+						isGlitching = false
+						nextGlitchTime = now + math.random(0.5, 1.5) -- Next glitch soon
+					else
+						-- === GLITCH ACTIVE: SCRAMBLE TEXT ===
+						-- Scramble Main
+						for i = 1, #TARGET_MAIN do
+							if math.random() > 0.3 then -- Keep some chars real for "flicker" effect
+								local r = math.random(1, #CIPHER_CHARS)
+								currentMainText = currentMainText .. string.sub(CIPHER_CHARS, r, r)
+							else
+								currentMainText = currentMainText .. string.sub(TARGET_MAIN, i, i)
+							end
+						end
+
+						-- Scramble Sub
+						for i = 1, #TARGET_SUB do
+							if math.random() > 0.3 then
+								local r = math.random(1, #CIPHER_CHARS)
+								currentSubText = currentSubText .. string.sub(CIPHER_CHARS, r, r)
+							else
+								currentSubText = currentSubText .. string.sub(TARGET_SUB, i, i)
+							end
+						end
+
+						-- Spike Aberration
+						setAberrationTransparency(0.6)
+
+						-- Jitter Position
+						local jitter = 5
+						local jX = math.random(-jitter, jitter)
+						local jY = math.random(-jitter, jitter)
+						setRedPos(TEXT_BASE + UDim2.fromOffset(jX, jY))
+						setBluePos(TEXT_BASE + UDim2.fromOffset(-jX, -jY))
+						setRedSubPos(SUB_BASE + UDim2.fromOffset(jX, jY))
+						setBlueSubPos(SUB_BASE + UDim2.fromOffset(-jX, -jY))
+					end
+				else
+					-- Normal State
+					currentMainText = TARGET_MAIN
+					currentSubText = TARGET_SUB
+
+					if now > nextGlitchTime then
+						isGlitching = true
+						glitchEndTime = now + math.random(0.05, 0.15) -- Short burst
+					end
+
+					-- Reset positions to drift logic (handled in visual section below)
+				end
 			else
-				setMainText("GAMERHUB STUDIOS")
-				setSubText("PRESENTS")
+				-- Fade Out
+				currentMainText = TARGET_MAIN
+				currentSubText = TARGET_SUB
 			end
+
+			setMainText(currentMainText)
+			setSubText(currentSubText)
+
+			-- === Visual Animation Logic ===
 
 			-- 1. Initial Delay
 			if elapsed < DELAY then
@@ -110,8 +173,6 @@ local function SplashScreen(props)
 				setScale(0.9)
 				return
 			end
-
-			local animTime = elapsed - DELAY
 
 			-- 2. Fade In + Zoom In
 			if animTime < FADE_IN_DUR then
@@ -122,50 +183,33 @@ local function SplashScreen(props)
 				setAberrationTransparency(1 - easedAlpha * 0.5)
 				setScale(0.9 + (0.1 * easedAlpha))
 
-				-- Drift
 				local drift = 2 * (1 - easedAlpha)
 				setRedPos(TEXT_BASE + UDim2.fromOffset(-drift, 0))
 				setBluePos(TEXT_BASE + UDim2.fromOffset(drift, 0))
-
 				setRedSubPos(SUB_BASE + UDim2.fromOffset(-drift, 0))
 				setBlueSubPos(SUB_BASE + UDim2.fromOffset(drift, 0))
 
-			-- 3. Hold + Subtle Float
+			-- 3. Hold
 			elseif animTime < (FADE_IN_DUR + HOLD_DUR) then
 				local holdTime = animTime - FADE_IN_DUR
 				local holdAlpha = holdTime / HOLD_DUR
 
 				setMainTransparency(0)
-
-				-- Slow continuous zoom
 				setScale(1.0 + (0.05 * holdAlpha))
 
-				-- Jitter/Glitch effect
-				if math.random() > 0.9 then
-					local jitter = 5
-					local jX = math.random(-jitter, jitter)
-					local jY = math.random(-jitter / 2, jitter / 2)
-
-					setRedPos(TEXT_BASE + UDim2.fromOffset(jX, jY))
-					setBluePos(TEXT_BASE + UDim2.fromOffset(jX, jY))
-
-					setRedSubPos(SUB_BASE + UDim2.fromOffset(jX, jY))
-					setBlueSubPos(SUB_BASE + UDim2.fromOffset(jX, jY))
-
-					setAberrationTransparency(0.2)
-				else
-					-- Drift
-					local drift = math.sin(now * 5) * 3
+				if not isGlitching then
+					-- Smooth subtle drift only when NOT glitching
+					local drift = math.sin(now * 2) * 2
 					setRedPos(TEXT_BASE + UDim2.fromOffset(drift, 0))
 					setBluePos(TEXT_BASE + UDim2.fromOffset(-drift, 0))
 
 					setRedSubPos(SUB_BASE + UDim2.fromOffset(drift, 0))
 					setBlueSubPos(SUB_BASE + UDim2.fromOffset(-drift, 0))
 
-					setAberrationTransparency(0.6)
+					setAberrationTransparency(0.8)
 				end
 
-			-- 4. Fade Out + Zoom Out Fast
+			-- 4. Fade Out
 			elseif animTime < (FADE_IN_DUR + HOLD_DUR + FADE_OUT_DUR) then
 				local fadeOutTime = animTime - (FADE_IN_DUR + HOLD_DUR)
 				local alpha = fadeOutTime / FADE_OUT_DUR
@@ -175,7 +219,6 @@ local function SplashScreen(props)
 				setAberrationTransparency(easedAlpha)
 				setScale(1.05 + (0.1 * easedAlpha))
 
-				-- Separate channels dramatically
 				local sep = 20 * easedAlpha
 				setRedPos(TEXT_BASE + UDim2.fromOffset(-sep, 0))
 				setBluePos(TEXT_BASE + UDim2.fromOffset(sep, 0))
@@ -202,9 +245,9 @@ local function SplashScreen(props)
 	end, {})
 
 	-- Helper to create text layers
-	local function CreateTextLayer(text, color, posBinding, transparency, zIndex)
+	local function CreateTextLayer(textBinding, color, posBinding, transparency, zIndex)
 		return React.createElement("TextLabel", {
-			Text = text,
+			Text = textBinding,
 			Size = UDim2.fromScale(1, 0.2),
 			Position = posBinding,
 			AnchorPoint = Vector2.new(0.5, 0.5),
@@ -217,9 +260,9 @@ local function SplashScreen(props)
 		})
 	end
 
-	local function CreateSubTextLayer(text, color, posBinding, transparency, zIndex)
+	local function CreateSubTextLayer(textBinding, color, posBinding, transparency, zIndex)
 		return React.createElement("TextLabel", {
-			Text = text,
+			Text = textBinding,
 			Size = UDim2.fromScale(1, 0.05),
 			Position = posBinding,
 			AnchorPoint = Vector2.new(0.5, 0.5),
@@ -261,7 +304,7 @@ local function SplashScreen(props)
 				1
 			),
 
-			-- Main White Layer (Static Position base)
+			-- Main White Layer
 			MainText = React.createElement("TextLabel", {
 				Text = mainText,
 				Size = UDim2.fromScale(1, 0.2),
