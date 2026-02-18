@@ -26,6 +26,10 @@ local function SplashScreen(props)
 	local redSubPos, setRedSubPos = React.useBinding(UDim2.fromScale(0.5, 0.6))
 	local blueSubPos, setBlueSubPos = React.useBinding(UDim2.fromScale(0.5, 0.6))
 
+	-- Cryptic Text Logic
+	local mainText, setMainText = React.useState("GAMERHUB STUDIOS")
+	local subText, setSubText = React.useState("PRESENTS")
+
 	React.useEffect(function()
 		local connection
 		local startTime = os.clock()
@@ -40,9 +44,64 @@ local function SplashScreen(props)
 		local TEXT_BASE = UDim2.fromScale(0.5, 0.45)
 		local SUB_BASE = UDim2.fromScale(0.5, 0.6)
 
+		-- Runes for cryptic text
+		local runes = {
+			"0x4F",
+			"†",
+			"‡",
+			"UNKNOWN",
+			"///",
+			"ERROR",
+			"SECTOR 7",
+			"99.9%",
+			"👁",
+			"null",
+			"void",
+			":::",
+			"ø",
+			"G...A...M...E",
+			"SYSTEM_FAIL",
+			"CORRUPTED",
+		}
+
+		local mainTextRunes = {
+			"G4M3RHUB",
+			"G-M-R-H-U-B",
+			"0xGAMER",
+			"HUB_ERROR",
+			"G.A.M.E.R",
+			"UNKNOWN_SOURCE",
+		}
+
+		local lastGlitchTime = 0
+
 		connection = RunService.RenderStepped:Connect(function()
 			local now = os.clock()
 			local elapsed = now - startTime
+
+			-- Cryptic Text Glitching
+			if elapsed > DELAY and elapsed < (DELAY + FADE_IN_DUR + HOLD_DUR) then
+				if now - lastGlitchTime > math.random(0.05, 0.2) then
+					lastGlitchTime = now
+
+					-- 20% chance to glitch main text
+					if math.random() > 0.5 then
+						setMainText(mainTextRunes[math.random(1, #mainTextRunes)])
+					else
+						setMainText("GAMERHUB STUDIOS")
+					end
+
+					-- 30% chance to glitch sub text
+					if math.random() > 0.7 then
+						setSubText(runes[math.random(1, #runes)])
+					else
+						setSubText("PRESENTS")
+					end
+				end
+			else
+				setMainText("GAMERHUB STUDIOS")
+				setSubText("PRESENTS")
+			end
 
 			-- 1. Initial Delay
 			if elapsed < DELAY then
@@ -82,28 +141,28 @@ local function SplashScreen(props)
 				setScale(1.0 + (0.05 * holdAlpha))
 
 				-- Jitter/Glitch effect
-				if math.random() > 0.95 then
-					local jitter = 3
+				if math.random() > 0.9 then
+					local jitter = 5
 					local jX = math.random(-jitter, jitter)
 					local jY = math.random(-jitter / 2, jitter / 2)
 
-					setRedPos(TEXT_BASE + UDim2.fromOffset(jX - 2, jY))
-					setBluePos(TEXT_BASE + UDim2.fromOffset(jX + 2, jY))
+					setRedPos(TEXT_BASE + UDim2.fromOffset(jX, jY))
+					setBluePos(TEXT_BASE + UDim2.fromOffset(jX, jY))
 
 					setRedSubPos(SUB_BASE + UDim2.fromOffset(jX, jY))
 					setBlueSubPos(SUB_BASE + UDim2.fromOffset(jX, jY))
 
-					setAberrationTransparency(0.4)
+					setAberrationTransparency(0.2)
 				else
 					-- Drift
-					local drift = math.sin(now * 2) * 2
+					local drift = math.sin(now * 5) * 3
 					setRedPos(TEXT_BASE + UDim2.fromOffset(drift, 0))
 					setBluePos(TEXT_BASE + UDim2.fromOffset(-drift, 0))
 
 					setRedSubPos(SUB_BASE + UDim2.fromOffset(drift, 0))
 					setBlueSubPos(SUB_BASE + UDim2.fromOffset(-drift, 0))
 
-					setAberrationTransparency(0.8)
+					setAberrationTransparency(0.6)
 				end
 
 			-- 4. Fade Out + Zoom Out Fast
@@ -117,7 +176,7 @@ local function SplashScreen(props)
 				setScale(1.05 + (0.1 * easedAlpha))
 
 				-- Separate channels dramatically
-				local sep = 10 * easedAlpha
+				local sep = 20 * easedAlpha
 				setRedPos(TEXT_BASE + UDim2.fromOffset(-sep, 0))
 				setBluePos(TEXT_BASE + UDim2.fromOffset(sep, 0))
 
@@ -142,10 +201,10 @@ local function SplashScreen(props)
 		end
 	end, {})
 
-	-- Helper to create text layers without UIPadding binding complexity
-	local function CreateTextLayer(color, posBinding, transparency, zIndex)
+	-- Helper to create text layers
+	local function CreateTextLayer(text, color, posBinding, transparency, zIndex)
 		return React.createElement("TextLabel", {
-			Text = "GAMERHAB STUDIOS",
+			Text = text,
 			Size = UDim2.fromScale(1, 0.2),
 			Position = posBinding,
 			AnchorPoint = Vector2.new(0.5, 0.5),
@@ -158,9 +217,9 @@ local function SplashScreen(props)
 		})
 	end
 
-	local function CreateSubTextLayer(color, posBinding, transparency, zIndex)
+	local function CreateSubTextLayer(text, color, posBinding, transparency, zIndex)
 		return React.createElement("TextLabel", {
-			Text = "PRESENTS",
+			Text = text,
 			Size = UDim2.fromScale(1, 0.05),
 			Position = posBinding,
 			AnchorPoint = Vector2.new(0.5, 0.5),
@@ -190,15 +249,21 @@ local function SplashScreen(props)
 			}),
 
 			-- Chromatic Aberration Layers
-			RedLayer = CreateTextLayer(Color3.fromRGB(255, 0, 0), redPos, aberrationTransparency, 1),
-			BlueLayer = CreateTextLayer(Color3.fromRGB(0, 255, 255), bluePos, aberrationTransparency, 1),
+			RedLayer = CreateTextLayer(mainText, Color3.fromRGB(255, 0, 0), redPos, aberrationTransparency, 1),
+			BlueLayer = CreateTextLayer(mainText, Color3.fromRGB(0, 255, 255), bluePos, aberrationTransparency, 1),
 
-			RedSubLayer = CreateSubTextLayer(Color3.fromRGB(255, 0, 0), redSubPos, aberrationTransparency, 1),
-			BlueSubLayer = CreateSubTextLayer(Color3.fromRGB(0, 255, 255), blueSubPos, aberrationTransparency, 1),
+			RedSubLayer = CreateSubTextLayer(subText, Color3.fromRGB(255, 0, 0), redSubPos, aberrationTransparency, 1),
+			BlueSubLayer = CreateSubTextLayer(
+				subText,
+				Color3.fromRGB(0, 255, 255),
+				blueSubPos,
+				aberrationTransparency,
+				1
+			),
 
 			-- Main White Layer (Static Position base)
 			MainText = React.createElement("TextLabel", {
-				Text = "GAMERHAB STUDIOS",
+				Text = mainText,
 				Size = UDim2.fromScale(1, 0.2),
 				Position = UDim2.fromScale(0.5, 0.45),
 				AnchorPoint = Vector2.new(0.5, 0.5),
@@ -217,7 +282,7 @@ local function SplashScreen(props)
 			}),
 
 			SubText = React.createElement("TextLabel", {
-				Text = "PRESENTS",
+				Text = subText,
 				Size = UDim2.fromScale(1, 0.05),
 				Position = UDim2.fromScale(0.5, 0.6),
 				AnchorPoint = Vector2.new(0.5, 0.5),
