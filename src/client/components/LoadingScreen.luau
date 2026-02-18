@@ -7,7 +7,7 @@ local function LoadingScreen(props)
 	local progress, setProgress = React.useState(0)
 	local rotation, setRotation = React.useState(0)
 	local pulse, setPulse = React.useState(0)
-	
+
 	-- Glitch/Cryptic Text State (Top Right)
 	local crypticText, setCrypticText = React.useState("INITIALIZING")
 	local glitchOffset, setGlitchOffset = React.useState(UDim2.new())
@@ -24,24 +24,47 @@ local function LoadingScreen(props)
 		local time = 0
 		local lastGlitchTime = 0
 		local lastLoadingGlitchTime = 0
-		
+
 		-- Pool of cryptic strings
 		local runes = {
-			"0x4F", "SYSTEM_FAIL", "†", "‡", "UNKNOWN", 
-			"WAKE UP", "...", "///", "RUN", "DON'T LOOK",
-			"ERROR 404", "CORRUPTED", "SECTOR 7", "99.9%",
-			"👁", "null", "void", ":::", "ø"
+			"0x4F",
+			"SYSTEM_FAIL",
+			"†",
+			"‡",
+			"UNKNOWN",
+			"WAKE UP",
+			"...",
+			"///",
+			"RUN",
+			"DON'T LOOK",
+			"ERROR 404",
+			"CORRUPTED",
+			"SECTOR 7",
+			"99.9%",
+			"👁",
+			"null",
+			"void",
+			":::",
+			"ø",
 		}
 
 		local loadingRunes = {
-			"LØADING", "L0AD1NG", "L...O...A...D", "WAITING", 
-			"PREPARING", "DON'T TURN OFF", "...", "SYSTEM_WAIT",
-			"HIDING", "RUNNING", "L O A D I N G"
+			"LØADING",
+			"L0AD1NG",
+			"L...O...A...D",
+			"WAITING",
+			"PREPARING",
+			"DON'T TURN OFF",
+			"...",
+			"SYSTEM_WAIT",
+			"HIDING",
+			"RUNNING",
+			"L O A D I N G",
 		}
-		
+
 		connection = RunService.Heartbeat:Connect(function(dt)
 			time = time + dt
-			
+
 			-- Progress Logic
 			if currentProgress < 1 then
 				local increment = math.random() * 0.5 * dt
@@ -91,7 +114,9 @@ local function LoadingScreen(props)
 		end)
 
 		return function()
-			if connection then connection:Disconnect() end
+			if connection then
+				connection:Disconnect()
+			end
 		end
 	end, {})
 
@@ -111,18 +136,18 @@ local function LoadingScreen(props)
 		}, {
 			Gradient = React.createElement("UIGradient", {
 				Color = ColorSequence.new({
-					ColorSequenceKeypoint.new(0, Color3.fromRGB(0,0,0)),
-					ColorSequenceKeypoint.new(1, Color3.fromRGB(50,0,0))
+					ColorSequenceKeypoint.new(0, Color3.fromRGB(0, 0, 0)),
+					ColorSequenceKeypoint.new(1, Color3.fromRGB(50, 0, 0)),
 				}),
 				Transparency = NumberSequence.new({
 					NumberSequenceKeypoint.new(0, 1),
 					NumberSequenceKeypoint.new(0.5, 1),
-					NumberSequenceKeypoint.new(1, 0.5)
+					NumberSequenceKeypoint.new(1, 0.5),
 				}),
-				Rotation = 90
-			})
+				Rotation = 90,
+			}),
 		}),
-		
+
 		-- Top Right Cryptic Text
 		CrypticContainer = React.createElement("Frame", {
 			Size = UDim2.fromScale(0.2, 0.1),
@@ -139,7 +164,7 @@ local function LoadingScreen(props)
 				Font = Enum.Font.RobotoMono,
 				TextXAlignment = Enum.TextXAlignment.Right,
 				TextTransparency = textTransparency,
-			})
+			}),
 		}),
 
 		-- Central Animated Artifact
@@ -162,8 +187,8 @@ local function LoadingScreen(props)
 				Stroke = React.createElement("UIStroke", {
 					Color = Color3.fromRGB(200, 50, 50),
 					Thickness = 2,
-					Transparency = 0.5
-				})
+					Transparency = 0.5,
+				}),
 			}),
 
 			Middle = React.createElement("Frame", {
@@ -179,8 +204,8 @@ local function LoadingScreen(props)
 				Stroke = React.createElement("UIStroke", {
 					Color = Color3.fromRGB(255, 255, 255),
 					Thickness = 1,
-					Transparency = 0.7
-				})
+					Transparency = 0.7,
+				}),
 			}),
 
 			Core = React.createElement("Frame", {
@@ -193,9 +218,9 @@ local function LoadingScreen(props)
 			}, {
 				UICorner = React.createElement("UICorner", { CornerRadius = UDim.new(1, 0) }),
 				Scale = React.createElement("UIScale", {
-					Scale = 0.8 + (pulse * 0.4)
-				})
-			})
+					Scale = 0.8 + (pulse * 0.4),
+				}),
+			}),
 		}),
 
 		-- Bottom Bar Container
@@ -241,7 +266,7 @@ local function LoadingScreen(props)
 					Size = UDim2.fromScale(progress, 1),
 					BackgroundColor3 = Color3.fromRGB(150, 0, 0), -- Blood Red
 					BorderSizePixel = 0,
-				})
+				}),
 			}),
 
 			-- Optional: Random Flavor Text / Tip
@@ -256,7 +281,7 @@ local function LoadingScreen(props)
 				Font = Enum.Font.SourceSansItalic,
 				TextTransparency = 0.5,
 			}),
-		})
+		}),
 	})
 end
 
