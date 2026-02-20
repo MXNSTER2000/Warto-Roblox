@@ -42,7 +42,6 @@ local function SplashScreen(props)
 		local TARGET_MAIN = "GAMERHUB STUDIOS"
 		local TARGET_SUB = "PRESENTS"
 
-		-- Glitch Strings
 		local GLITCH_PHRASES = {
 			"STAY AWAKE",
 			"KEEP WATCHING",
@@ -136,15 +135,8 @@ local function SplashScreen(props)
 
 						local seed = math.floor(now * 2)
 						local rng = Random.new(seed)
-
-						-- Hybrid: 50% chance for scrambled "crypt" text, 50% chance for "cryptic phrases"
-						if rng:NextNumber() > 0.5 then
-							currentMainText = GLITCH_PHRASES[rng:NextInteger(1, #GLITCH_PHRASES)]
-							currentSubText = SUB_GLITCH_PHRASES[rng:NextInteger(1, #SUB_GLITCH_PHRASES)]
-						else
-							currentMainText = currentScramblePad
-							currentSubText = currentSubScramblePad
-						end
+						currentMainText = GLITCH_PHRASES[rng:NextInteger(1, #GLITCH_PHRASES)]
+						currentSubText = SUB_GLITCH_PHRASES[rng:NextInteger(1, #SUB_GLITCH_PHRASES)]
 
 						-- Heavy Shake
 						local jitter = 3
@@ -229,14 +221,13 @@ local function SplashScreen(props)
 				local easedAlpha = easeInQuad(alpha)
 
 				setMainTransparency(easedAlpha)
-				setAberrationTransparency(easedAlpha)
+				setAberrationTransparency(1)
 				setScale(1.05 + (0.1 * easedAlpha))
 
-				local sep = 20 * easedAlpha
-				setRedPos(TEXT_BASE + UDim2.fromOffset(-sep, 0))
-				setBluePos(TEXT_BASE + UDim2.fromOffset(sep, 0))
-				setRedSubPos(SUB_BASE + UDim2.fromOffset(-sep, 0))
-				setBlueSubPos(SUB_BASE + UDim2.fromOffset(sep, 0))
+				setRedPos(TEXT_BASE)
+				setBluePos(TEXT_BASE)
+				setRedSubPos(SUB_BASE)
+				setBlueSubPos(SUB_BASE)
 			else
 				-- Finished
 				if connection then
