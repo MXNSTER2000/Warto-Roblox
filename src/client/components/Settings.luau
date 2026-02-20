@@ -86,13 +86,13 @@ local function SliderRow(props)
 		}, {
 			Minus = React.createElement(StepperButton, {
 				Text = "-",
-				Position = UDim2.new(0, 0, 0.5, 0),
+				Position = UDim2.new(0, 10, 0.5, 0), -- Added left margin
 				AnchorPoint = Vector2.new(0, 0.5),
 				OnClick = props.OnDec,
 			}),
 
 			ValueBox = React.createElement("Frame", {
-				Size = UDim2.new(1, -80, 0, 28), -- Adjusted width to fit between buttons
+				Size = UDim2.new(1, -120, 0, 28), -- Adjusted width for more spacing
 				Position = UDim2.new(0.5, 0, 0.5, 0),
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				BackgroundColor3 = Color3.fromRGB(12, 12, 12),
@@ -125,7 +125,7 @@ local function SliderRow(props)
 
 			Plus = React.createElement(StepperButton, {
 				Text = "+",
-				Position = UDim2.new(1, 0, 0.5, 0),
+				Position = UDim2.new(1, -10, 0.5, 0), -- Added right margin
 				AnchorPoint = Vector2.new(1, 0.5),
 				OnClick = props.OnInc,
 			}),
@@ -159,7 +159,7 @@ local function ToggleRow(props)
 			-- Centered Toggle Button
 			ToggleBtn = React.createElement("TextButton", {
 				Text = props.Value and "ENABLED" or "DISABLED",
-				Size = UDim2.new(0, 140, 0, 32), -- Slightly wider for better text fit
+				Size = UDim2.new(0, 120, 0, 32), -- Slightly narrower width for compactness
 				Position = UDim2.new(0.5, 0, 0.5, 0), -- PERFECT CENTER
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				BackgroundColor3 = props.Value and Color3.fromRGB(120, 20, 20) or Color3.fromRGB(25, 25, 25),
@@ -203,13 +203,13 @@ local function ChoiceRow(props)
 		}, {
 			Prev = React.createElement(StepperButton, {
 				Text = "<",
-				Position = UDim2.new(0, 0, 0.5, 0),
+				Position = UDim2.new(0, 10, 0.5, 0), -- Added left margin
 				AnchorPoint = Vector2.new(0, 0.5),
 				OnClick = props.OnPrev,
 			}),
 
 			ValueBox = React.createElement("Frame", {
-				Size = UDim2.new(1, -80, 0, 28),
+				Size = UDim2.new(1, -120, 0, 28), -- Adjusted width for more spacing
 				Position = UDim2.new(0.5, 0, 0.5, 0),
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				BackgroundColor3 = Color3.fromRGB(15, 15, 15),
@@ -227,7 +227,7 @@ local function ChoiceRow(props)
 
 			Next = React.createElement(StepperButton, {
 				Text = ">",
-				Position = UDim2.new(1, 0, 0.5, 0),
+				Position = UDim2.new(1, -10, 0.5, 0), -- Added right margin
 				AnchorPoint = Vector2.new(1, 0.5),
 				OnClick = props.OnNext,
 			}),
@@ -648,7 +648,7 @@ local function Settings(props)
 
 		BackButton = React.createElement(MenuButton, {
 			Text = "BACK",
-			Size = UDim2.fromScale(0.15, 0.08),
+			Size = props.Size,
 			AnchorPoint = Vector2.new(0, 1),
 			Position = UDim2.fromScale(0.05, 0.95),
 			OnClick = props.onClose,
