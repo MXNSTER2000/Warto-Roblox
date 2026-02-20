@@ -1,6 +1,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Packages = ReplicatedStorage.Packages
 local React = require(Packages.react)
+local MenuButton = require(script.Parent.MenuButton)
 
 local function Credits(props)
 	return React.createElement("Frame", {
@@ -67,16 +68,12 @@ local function Credits(props)
 			}),
 		}),
 
-		BackButton = React.createElement("TextButton", {
+		BackButton = React.createElement(MenuButton, {
 			Text = "BACK",
-			Size = UDim2.fromScale(0.15, 0.08),
-			Position = UDim2.fromScale(0.05, 0.9),
-			BackgroundTransparency = 1,
-			TextColor3 = Color3.fromRGB(150, 150, 150),
-			TextScaled = true,
-			Font = Enum.Font.Bodoni,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			[React.Event.Activated] = props.onClose,
+			Size = props.Size,
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.fromScale(0.05, 0.95),
+			OnClick = props.onClose,
 		}),
 	})
 end

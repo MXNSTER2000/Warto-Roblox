@@ -3,6 +3,41 @@ local Packages = ReplicatedStorage.Packages
 local React = require(Packages.react)
 local MenuButton = require(script.Parent.MenuButton)
 
+local function MenuStyledText(props)
+	local textColor = props.TextColor3 or Color3.fromRGB(180, 180, 180)
+	local textXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left
+
+	return React.createElement("Frame", {
+		Size = props.Size,
+		Position = props.Position,
+		BackgroundTransparency = 1,
+		ZIndex = props.ZIndex or 2,
+	}, {
+		Shadow = React.createElement("TextLabel", {
+			Text = props.Text,
+			Size = UDim2.fromScale(1, 1),
+			Position = UDim2.fromOffset(2, 2),
+			BackgroundTransparency = 1,
+			TextColor3 = Color3.fromRGB(0, 0, 0),
+			TextTransparency = 0.5,
+			TextScaled = true,
+			Font = Enum.Font.Bodoni,
+			TextXAlignment = textXAlignment,
+			ZIndex = props.ZIndex or 2,
+		}),
+		Main = React.createElement("TextLabel", {
+			Text = props.Text,
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			TextColor3 = textColor,
+			TextScaled = true,
+			Font = Enum.Font.Bodoni,
+			TextXAlignment = textXAlignment,
+			ZIndex = (props.ZIndex or 2) + 1,
+		}),
+	})
+end
+
 local function PauseMenu(props)
 	-- Effect: Add Blur to Lighting when mounted
 	React.useEffect(function()
@@ -42,14 +77,11 @@ local function PauseMenu(props)
 				BorderSizePixel = 0,
 			}),
 
-			Title = React.createElement("TextLabel", {
+			Title = React.createElement(MenuStyledText, {
 				Text = "PAUSED",
 				Size = UDim2.fromScale(0.4, 0.1),
 				Position = UDim2.fromScale(0.05, 0.03),
-				BackgroundTransparency = 1,
 				TextColor3 = Color3.fromRGB(200, 200, 200),
-				TextScaled = true,
-				Font = Enum.Font.Bodoni,
 				TextXAlignment = Enum.TextXAlignment.Left,
 			}),
 
