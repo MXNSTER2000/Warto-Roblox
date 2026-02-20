@@ -44,29 +44,28 @@ local function SplashScreen(props)
 
 		-- Glitch Strings
 		local GLITCH_PHRASES = {
-			"G4M3RHUB_ERR",
-			"SYSTEM_FAIL",
-			"0xGAMERHUB",
-			"G A M E R H U B",
-			"UNKNOWN_STUDIO",
-			"CONNECTION_LOST",
-			"G@M#RHUB",
-			"/////",
-			"FATAL_ERROR",
-			"DON'T LOOK",
+			"STAY AWAKE",
+			"KEEP WATCHING",
+			"DO NOT BLINK",
+			"LISTEN CLOSELY",
+			"IT SEES YOU",
+			"CAN YOU HEAR IT",
+			"NOTHING IS SAFE",
+			"THERE IS NO EXIT",
 		}
 		local SUB_GLITCH_PHRASES = {
-			"P R E S E N T S",
-			"UNKNOWN",
-			"LOADING...",
-			"ERROR",
-			"0x00",
+			"signal lost",
+			"memory drift",
+			"echo detected",
+			"cold frequency",
+			"observer active",
+			"channel unstable",
 		}
 
 		-- State
 		local isGlitching = false
 		local glitchEndTime = 0
-		local nextGlitchTime = startTime + DELAY + FADE_IN_DUR + 0.5
+		local nextGlitchTime = startTime + DELAY + FADE_IN_DUR + 1.2
 
 		-- Throttling State
 		local lastScrambleTime = 0
@@ -131,11 +130,11 @@ local function SplashScreen(props)
 				if isGlitching then
 					if now > glitchEndTime then
 						isGlitching = false
-						nextGlitchTime = now + math.random(0.8, 2.5)
+						nextGlitchTime = now + math.random(18, 36) / 10
 					else
 						-- === GLITCH ACTIVE ===
 
-						local seed = math.floor(now * 5)
+						local seed = math.floor(now * 2)
 						local rng = Random.new(seed)
 
 						-- Hybrid: 50% chance for scrambled "crypt" text, 50% chance for "cryptic phrases"
@@ -148,7 +147,7 @@ local function SplashScreen(props)
 						end
 
 						-- Heavy Shake
-						local jitter = 6
+						local jitter = 3
 						local jX = math.random(-jitter, jitter)
 						local jY = math.random(-jitter, jitter)
 						setRedPos(UDim2.fromScale(0.5, 0.45) + UDim2.fromOffset(jX, jY))
@@ -163,7 +162,7 @@ local function SplashScreen(props)
 
 					if now > nextGlitchTime then
 						isGlitching = true
-						glitchEndTime = now + math.random(0.1, 0.3)
+						glitchEndTime = now + math.random(35, 60) / 100
 					end
 
 					setAberrationTransparency(0.8)
