@@ -31,7 +31,7 @@ local function HUD()
 	local player = Players.LocalPlayer
 
 	-- Mock State
-	local health = 1.0 -- 100%
+	local health = 0.5 -- 100%
 	local stamina = 1.0 -- 100%
 	local battery = 0.85 -- 85%
 	local objective = "Find the fuse for the generator."

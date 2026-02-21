@@ -1,15 +1,29 @@
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 
+-- 1. Immediate Preloader (Prevents FOUC/World Flash)
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+local preloader = Instance.new("ScreenGui")
+preloader.Name = "AppPreloader"
+preloader.IgnoreGuiInset = true
+preloader.DisplayOrder = 1000
+preloader.ResetOnSpawn = false
+local frame = Instance.new("Frame")
+frame.Size = UDim2.fromScale(1, 1)
+frame.BackgroundColor3 = Color3.new(0, 0, 0) -- Solid Black
+frame.BorderSizePixel = 0
+frame.Parent = preloader
+preloader.Parent = playerGui
+
+-- 2. Normal Loading
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Packages = ReplicatedStorage:WaitForChild("Packages")
 local React = require(Packages.react)
 local ReactRoblox = require(Packages["react-roblox"])
 
 local MainMenu = require(script.components.MainMenu)
 
--- Mount the UI to PlayerGui
-local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
-
+-- Clear old React root if exists (Hot Reloading support)
 local existingHandle = playerGui:FindFirstChild("ReactRoot")
 if existingHandle then
 	existingHandle:Destroy()
@@ -30,4 +44,11 @@ ViewmodelController.Start()
 
 local root = ReactRoblox.createRoot(handle)
 
-root:render(React.createElement(MainMenu))
+root:render(React.createElement(MainMenu, {
+	onAppLoaded = function()
+		-- Fade out or destroy preloader
+		if preloader then
+			preloader:Destroy()
+		end
+	end
+}))

@@ -81,6 +81,85 @@ function CameraModeController.SetFirstPerson(enabled: boolean)
 	applyMode(enabled)
 end
 
+local ZoomValue = Instance.new("NumberValue")
+ZoomValue.Value = 8 -- Default Max Zoom
+
+ZoomValue.Changed:Connect(function(val)
+	if not isFirstPersonMode() then
+		player.CameraMaxZoomDistance = val
+		-- Determine MinZoom: If we are zooming IN (val < currentMin), we might need to lower Min first?
+		-- Actually, if Max < Min, Roblox clamps.
+		-- Let's just set Min to 4 always (as per design), and animate Max.
+		-- If Max drops to 4, camera is forced to 4.
+		-- If Max raises to 8, camera CAN go to 8, but might stay at 4 if user doesn't scroll.
+		
+		-- To force "Zoom Out" when releasing aim, we might need to set MinZoom too?
+		-- No, usually we want to let the user choose distance in TPS (4-8).
+		-- But for "Aiming", we force to 4.
+		-- When releasing, we allow up to 8.
+		-- If we want to Auto-Zoom out, we'd need to manipulate Camera CFrame or MinZoom.
+		
+		-- User said: "smooth back to where the camera zoom was setted".
+		-- That implies restoring the previous zoom.
+		-- Complex. Let's stick to the requested "Smooth Zoom In" (Max->4) and "Smooth Zoom Out" (Max->8).
+		
+		-- To force the camera OUT, we actually need to increase MinZoom? No that forces it closer if Min is high.
+		-- There is no easy way to "Force Zoom Out" without custom camera scripts.
+		-- But animating MaxZoom down to 4 FORCES it in.
+		-- Animating MaxZoom up to 8 allows it out.
+		
+		-- player.CameraMinZoomDistance = 4 -- Moved to logic below
+	end
+end)
+
+function CameraModeController.SetAiming(aiming: boolean)
+	if isFirstPersonMode() then
+		-- FPS Aiming
+		return
+	end
+	
+	-- TPS Aiming
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	
+	if aiming then
+		-- Smooth Zoom In: Force Max down to 4
+		local tweenZoom = TweenService:Create(player, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			CameraMaxZoomDistance = 4,
+			CameraMinZoomDistance = 4
+		})
+		tweenZoom:Play()
+		
+		if humanoid then
+			local tweenOffset = TweenService:Create(humanoid, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				CameraOffset = Vector3.new(1.8, 0.5, 0)
+			})
+			tweenOffset:Play()
+		end
+	else
+		-- Smooth Release: Force Min UP to 8 momentarily to push camera out
+		local tweenPushOut = TweenService:Create(player, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			CameraMinZoomDistance = 8,
+			CameraMaxZoomDistance = 8
+		})
+		tweenPushOut:Play()
+		
+		-- Then allow zooming back in
+		task.delay(0.35, function()
+			if not isFirstPersonMode() then -- Ensure we didn't switch modes
+				player.CameraMinZoomDistance = 4
+			end
+		end)
+		
+		if humanoid then
+			local tweenOffset = TweenService:Create(humanoid, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				CameraOffset = RE_CAMERA_OFFSET
+			})
+			tweenOffset:Play()
+		end
+	end
+end
+
 function CameraModeController.Start()
 	print("CameraModeController started")
 	

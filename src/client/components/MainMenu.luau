@@ -54,7 +54,7 @@ local function MenuStyledText(props)
 	})
 end
 
-local function MainMenu()
+local function MainMenu(props)
 	local localPlayer = Players.LocalPlayer
 	local currentPage, setCurrentPage = React.useState("Splash")
 	local isPlaying, setIsPlaying = React.useState(false)
@@ -62,6 +62,13 @@ local function MainMenu()
 	local inGamePage, setInGamePage = React.useState("None") -- "None", "Paused", "Settings"
 	local selectedEpisode, setSelectedEpisode = React.useState("EPISODE 1: THE ARRIVAL")
 	local isFirstPerson, setIsFirstPerson = React.useState(localPlayer.CameraMode == Enum.CameraMode.LockFirstPerson)
+
+	-- Signal App Loaded
+	React.useEffect(function()
+		if props.onAppLoaded then
+			props.onAppLoaded()
+		end
+	end, {})
 
 	-- Handle Input for Pausing
 	React.useEffect(function()
