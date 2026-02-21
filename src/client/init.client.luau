@@ -22,6 +22,9 @@ handle.Parent = playerGui
 local FlashlightController = require(script.controllers.FlashlightController)
 FlashlightController.Start()
 
+local CameraModeController = require(script.controllers.CameraModeController)
+CameraModeController.Start()
+
 local root = ReactRoblox.createRoot(handle)
 
 root:render(React.createElement(MainMenu))

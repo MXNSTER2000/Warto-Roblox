@@ -4,17 +4,22 @@ local Players = game:GetService("Players")
 local FlashlightController = {}
 
 local player = Players.LocalPlayer
-local character = player.Character or player.CharacterAdded:Wait()
 local flashlight = nil
 local isOn = false
 
-local function createFlashlight()
+local function createFlashlight(character)
 	if not character then
 		return
 	end
 
 	local head = character:WaitForChild("Head", 10)
 	if not head then
+		return
+	end
+
+	-- Check if flashlight already exists
+	if head:FindFirstChild("Flashlight") then
+		flashlight = head.Flashlight
 		return
 	end
 
@@ -30,8 +35,8 @@ local function createFlashlight()
 end
 
 local function toggleFlashlight()
-	if not flashlight then
-		createFlashlight()
+	if not flashlight and player.Character then
+		createFlashlight(player.Character)
 	end
 
 	if flashlight then
@@ -48,14 +53,14 @@ end
 
 function FlashlightController.Start()
 	player.CharacterAdded:Connect(function(newCharacter)
-		character = newCharacter
 		isOn = false -- Reset state on respawn
-		createFlashlight()
+		flashlight = nil
+		createFlashlight(newCharacter)
 	end)
 
 	-- Initial setup if character already exists
-	if character then
-		createFlashlight()
+	if player.Character then
+		createFlashlight(player.Character)
 	end
 
 	UserInputService.InputBegan:Connect(function(input, gameProcessed)

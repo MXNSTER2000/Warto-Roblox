@@ -1,4 +1,5 @@
 local UserInputService = game:GetService("UserInputService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Packages = ReplicatedStorage.Packages
 local React = require(Packages.react)
@@ -54,11 +55,13 @@ local function MenuStyledText(props)
 end
 
 local function MainMenu()
+	local localPlayer = Players.LocalPlayer
 	local currentPage, setCurrentPage = React.useState("Splash")
 	local isPlaying, setIsPlaying = React.useState(false)
 	local isLoading, setIsLoading = React.useState(false) -- Loading State
 	local inGamePage, setInGamePage = React.useState("None") -- "None", "Paused", "Settings"
 	local selectedEpisode, setSelectedEpisode = React.useState("EPISODE 1: THE ARRIVAL")
+	local isFirstPerson, setIsFirstPerson = React.useState(localPlayer.CameraMode == Enum.CameraMode.LockFirstPerson)
 
 	-- Handle Input for Pausing
 	React.useEffect(function()
@@ -88,12 +91,27 @@ local function MainMenu()
 		end
 	end, { isPlaying })
 
+	React.useEffect(function()
+		local connection = localPlayer:GetPropertyChangedSignal("CameraMode"):Connect(function()
+			setIsFirstPerson(localPlayer.CameraMode == Enum.CameraMode.LockFirstPerson)
+		end)
+
+		return function()
+			connection:Disconnect()
+		end
+	end, {})
+
 	-- Handle Mouse Behavior based on UI state
 	React.useEffect(function()
 		if isPlaying then
 			if inGamePage == "None" then
-				UserInputService.MouseIconEnabled = false
-				UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
+				if isFirstPerson then
+					UserInputService.MouseIconEnabled = false
+					UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
+				else
+					UserInputService.MouseIconEnabled = true
+					UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+				end
 			else
 				UserInputService.MouseIconEnabled = true
 				UserInputService.MouseBehavior = Enum.MouseBehavior.Default
@@ -102,7 +120,7 @@ local function MainMenu()
 			UserInputService.MouseIconEnabled = true
 			UserInputService.MouseBehavior = Enum.MouseBehavior.Default
 		end
-	end, { isPlaying, inGamePage })
+	end, { isPlaying, inGamePage, isFirstPerson })
 
 	if isLoading then
 		return React.createElement("ScreenGui", {

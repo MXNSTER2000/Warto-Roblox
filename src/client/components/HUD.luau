@@ -1,8 +1,10 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
 local Packages = ReplicatedStorage.Packages
 local React = require(Packages.react)
 local UserInputService = game:GetService("UserInputService")
 local FlashlightController = require(script.Parent.Parent.controllers.FlashlightController)
+local CameraModeController = require(script.Parent.Parent.controllers.CameraModeController)
 
 -- Mobile Controls Layout
 local MobileControlsLayout = {
@@ -18,9 +20,16 @@ local MobileControlsLayout = {
 		Position = UDim2.fromScale(0.1, 0.7),
 		Size = UDim2.fromOffset(60, 60),
 	},
+
+	CameraButton = {
+		Position = UDim2.fromScale(0.55, 0.08),
+		Size = UDim2.fromOffset(52, 52),
+	},
 }
 
 local function HUD()
+	local player = Players.LocalPlayer
+
 	-- Mock State
 	local health = 1.0 -- 100%
 	local stamina = 1.0 -- 100%
@@ -30,12 +39,30 @@ local function HUD()
 
 	-- Mobile Detection State
 	local isMobile, setIsMobile = React.useState(false)
+	local isFirstPerson, setIsFirstPerson = React.useState(player.CameraMode == Enum.CameraMode.LockFirstPerson)
 
 	React.useEffect(function()
 		if UserInputService.TouchEnabled and not UserInputService.MouseEnabled then
 			setIsMobile(true)
 		end
 	end, {})
+
+	React.useEffect(function()
+		local connection = player:GetPropertyChangedSignal("CameraMode"):Connect(function()
+			setIsFirstPerson(player.CameraMode == Enum.CameraMode.LockFirstPerson)
+		end)
+
+		return function()
+			connection:Disconnect()
+		end
+	end, {})
+
+	local function toggleCameraMode()
+		CameraModeController.Toggle()
+		setIsFirstPerson(function(v)
+			return not v
+		end)
+	end
 
 	return React.createElement("Frame", {
 		Size = UDim2.fromScale(1, 1),
@@ -161,13 +188,13 @@ local function HUD()
 
 		-- PC Only Tools Panel (Bottom Right)
 		ToolsPanel = not isMobile and React.createElement("Frame", {
-			Position = UDim2.fromScale(0.85, 0.9),
-			Size = UDim2.fromScale(0.13, 0.07),
+			Position = UDim2.fromScale(0.82, 0.86),
+			Size = UDim2.fromScale(0.16, 0.12),
 			BackgroundTransparency = 1,
 		}, {
 			BatteryLabel = React.createElement("TextLabel", {
 				Text = "FLASHLIGHT",
-				Size = UDim2.fromScale(1, 0.3),
+				Size = UDim2.fromScale(1, 0.2),
 				BackgroundTransparency = 1,
 				TextColor3 = Color3.fromRGB(150, 150, 150),
 				TextScaled = true,
@@ -176,8 +203,8 @@ local function HUD()
 			}),
 
 			BatteryBar = React.createElement("Frame", {
-				Size = UDim2.fromScale(0.4, 0.15),
-				Position = UDim2.fromScale(0.6, 0.4),
+				Size = UDim2.fromScale(0.45, 0.12),
+				Position = UDim2.fromScale(0.55, 0.22),
 				BackgroundColor3 = Color3.fromRGB(30, 30, 30),
 				BorderSizePixel = 1,
 				BorderColor3 = Color3.fromRGB(80, 80, 80),
@@ -187,6 +214,32 @@ local function HUD()
 					BackgroundColor3 = Color3.fromRGB(255, 230, 150), -- Pale yellow light color
 					BorderSizePixel = 0,
 				}),
+			}),
+
+			CameraLabel = React.createElement("TextLabel", {
+				Text = "CAMERA",
+				Size = UDim2.fromScale(1, 0.2),
+				Position = UDim2.fromScale(0, 0.44),
+				BackgroundTransparency = 1,
+				TextColor3 = Color3.fromRGB(150, 150, 150),
+				TextScaled = true,
+				Font = Enum.Font.Oswald,
+				TextXAlignment = Enum.TextXAlignment.Right,
+			}),
+
+			CameraToggle = React.createElement("TextButton", {
+				Text = string.format("%s  [V]", isFirstPerson and "FIRST PERSON" or "NORMAL"),
+				Size = UDim2.fromScale(0.75, 0.22),
+				Position = UDim2.fromScale(0.25, 0.72),
+				BackgroundColor3 = isFirstPerson and Color3.fromRGB(120, 20, 20) or Color3.fromRGB(25, 25, 25),
+				BorderColor3 = Color3.fromRGB(60, 60, 60),
+				TextColor3 = isFirstPerson and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(180, 180, 180),
+				TextScaled = true,
+				Font = Enum.Font.Bodoni,
+				AutoButtonColor = false,
+				[React.Event.Activated] = function()
+					toggleCameraMode()
+				end,
 			}),
 		}),
 
@@ -269,6 +322,28 @@ local function HUD()
 						}),
 						UICorner = React.createElement("UICorner", { CornerRadius = UDim.new(1, 0) }),
 					}),
+				}),
+
+				CameraBtn = React.createElement("TextButton", {
+					Text = "👁",
+					Size = MobileControlsLayout.CameraButton.Size,
+					Position = MobileControlsLayout.CameraButton.Position,
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+					BackgroundTransparency = 0.5,
+					TextColor3 = isFirstPerson and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(180, 180, 180),
+					TextSize = 24,
+					Font = Enum.Font.GothamBold,
+					[React.Event.Activated] = function()
+						toggleCameraMode()
+					end,
+				}, {
+					UIStroke = React.createElement("UIStroke", {
+						Color = isFirstPerson and Color3.fromRGB(180, 40, 40) or Color3.fromRGB(120, 120, 120),
+						Transparency = 0.35,
+						Thickness = 2,
+					}),
+					UICorner = React.createElement("UICorner", { CornerRadius = UDim.new(1, 0) }),
 				}),
 			}),
 		}),

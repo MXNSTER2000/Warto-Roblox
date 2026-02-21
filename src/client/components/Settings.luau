@@ -72,7 +72,7 @@ local function SliderRow(props)
 		Label = React.createElement("TextLabel", {
 			Text = props.Label,
 			Size = UDim2.new(0.5, -10, 1, 0), -- Width 50%
-			Position = UDim2.new(0, 10, 0, 0), -- Padding Left
+			Position = UDim2.fromOffset(10, 0), -- Padding Left
 			BackgroundTransparency = 1,
 			TextColor3 = Color3.fromRGB(200, 200, 200),
 			TextSize = 16,
@@ -93,13 +93,13 @@ local function SliderRow(props)
 
 			ValueBox = React.createElement("Frame", {
 				Size = UDim2.new(1, -120, 0, 28), -- Adjusted width for more spacing
-				Position = UDim2.new(0.5, 0, 0.5, 0),
+				Position = UDim2.fromScale(0.5, 0.5),
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				BackgroundColor3 = Color3.fromRGB(12, 12, 12),
 				BorderColor3 = Color3.fromRGB(50, 50, 50),
 			}, {
 				Fill = React.createElement("Frame", {
-					Size = UDim2.new(fillAlpha, 0, 1, 0),
+					Size = UDim2.fromScale(fillAlpha, 1),
 					BackgroundColor3 = Color3.fromRGB(140, 20, 20),
 					BorderSizePixel = 0,
 				}, {
@@ -144,7 +144,7 @@ local function ToggleRow(props)
 		Label = React.createElement("TextLabel", {
 			Text = props.Label,
 			Size = UDim2.new(0.5, -10, 1, 0), -- Standardized width
-			Position = UDim2.new(0, 10, 0, 0),
+			Position = UDim2.fromOffset(10, 0),
 			BackgroundTransparency = 1,
 			TextColor3 = Color3.fromRGB(200, 200, 200),
 			TextSize = 16,
@@ -159,8 +159,8 @@ local function ToggleRow(props)
 			-- Centered Toggle Button
 			ToggleBtn = React.createElement("TextButton", {
 				Text = props.Value and "ENABLED" or "DISABLED",
-				Size = UDim2.new(0, 120, 0, 32), -- Slightly narrower width for compactness
-				Position = UDim2.new(0.5, 0, 0.5, 0), -- PERFECT CENTER
+				Size = UDim2.fromOffset(120, 32), -- Slightly narrower width for compactness
+				Position = UDim2.fromScale(0.5, 0.5), -- PERFECT CENTER
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				BackgroundColor3 = props.Value and Color3.fromRGB(120, 20, 20) or Color3.fromRGB(25, 25, 25),
 				BorderColor3 = isHovered and Color3.fromRGB(180, 50, 50) or Color3.fromRGB(60, 60, 60),
@@ -189,7 +189,7 @@ local function ChoiceRow(props)
 		Label = React.createElement("TextLabel", {
 			Text = props.Label,
 			Size = UDim2.new(0.5, -10, 1, 0),
-			Position = UDim2.new(0, 10, 0, 0),
+			Position = UDim2.fromOffset(10, 0),
 			BackgroundTransparency = 1,
 			TextColor3 = Color3.fromRGB(200, 200, 200),
 			TextSize = 16,
@@ -210,7 +210,7 @@ local function ChoiceRow(props)
 
 			ValueBox = React.createElement("Frame", {
 				Size = UDim2.new(1, -120, 0, 28), -- Adjusted width for more spacing
-				Position = UDim2.new(0.5, 0, 0.5, 0),
+				Position = UDim2.fromScale(0.5, 0.5),
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				BackgroundColor3 = Color3.fromRGB(15, 15, 15),
 				BorderColor3 = Color3.fromRGB(60, 60, 60),
@@ -298,7 +298,7 @@ local function Settings(props)
 		}, {
 			Line = React.createElement("Frame", {
 				Size = UDim2.new(1, 0, 0, 2),
-				Position = UDim2.new(0, 0, 1, 0),
+				Position = UDim2.fromScale(0, 1),
 				BackgroundColor3 = Color3.fromRGB(140, 0, 0),
 				BorderSizePixel = 0,
 			}, {
@@ -325,10 +325,10 @@ local function Settings(props)
 		}),
 
 		ScrollingFrame = React.createElement("ScrollingFrame", {
-			Size = UDim2.new(0.9, 0, 0.75, 0),
-			Position = UDim2.new(0.05, 0, 0.15, 0),
+			Size = UDim2.fromScale(0.9, 0.75),
+			Position = UDim2.fromScale(0.05, 0.15),
 			BackgroundTransparency = 1,
-			CanvasSize = UDim2.new(0, 0, 0, 1200),
+			CanvasSize = UDim2.fromOffset(0, 1200),
 			ScrollBarThickness = 6,
 			ScrollBarImageColor3 = Color3.fromRGB(150, 0, 0),
 			AutomaticCanvasSize = Enum.AutomaticSize.Y,
