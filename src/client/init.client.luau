@@ -25,6 +25,9 @@ FlashlightController.Start()
 local CameraModeController = require(script.controllers.CameraModeController)
 CameraModeController.Start()
 
+local ViewmodelController = require(script.controllers.ViewmodelController)
+ViewmodelController.Start()
+
 local root = ReactRoblox.createRoot(handle)
 
 root:render(React.createElement(MainMenu))

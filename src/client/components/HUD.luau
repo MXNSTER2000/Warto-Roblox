@@ -35,7 +35,7 @@ local function HUD()
 	local stamina = 1.0 -- 100%
 	local battery = 0.85 -- 85%
 	local objective = "Find the fuse for the generator."
-	local showCrosshair = false
+	local showCrosshair = true
 
 	-- Mobile Detection State
 	local isMobile, setIsMobile = React.useState(false)

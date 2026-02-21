@@ -105,13 +105,8 @@ local function MainMenu()
 	React.useEffect(function()
 		if isPlaying then
 			if inGamePage == "None" then
-				if isFirstPerson then
-					UserInputService.MouseIconEnabled = false
-					UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
-				else
-					UserInputService.MouseIconEnabled = true
-					UserInputService.MouseBehavior = Enum.MouseBehavior.Default
-				end
+				UserInputService.MouseIconEnabled = false
+				UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
 			else
 				UserInputService.MouseIconEnabled = true
 				UserInputService.MouseBehavior = Enum.MouseBehavior.Default
