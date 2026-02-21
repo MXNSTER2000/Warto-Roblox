@@ -23,7 +23,8 @@ local function MainMenu(props)
 	local inGamePage, setInGamePage = React.useState("None") -- "None", "Paused", "Settings", "Inventory"
 	local selectedEpisode, setSelectedEpisode = React.useState("EPISODE 1: THE ARRIVAL")
 	local isFirstPerson, setIsFirstPerson = React.useState(localPlayer.CameraMode == Enum.CameraMode.LockFirstPerson)
-
+	local gameTitle = "Fear of the Flesh"
+	local gameSubtitle = "An Episodic Horror Experience"
 	-- Signal App Loaded
 	React.useEffect(function()
 		if props.onAppLoaded then
@@ -178,19 +179,69 @@ local function MainMenu(props)
 
 			-- Title Area
 			Title = React.createElement(MenuStyledText, {
-				Text = "Warto",
+				Text = gameTitle,
 				Size = UDim2.fromScale(0.4, 0.15),
 				Position = UDim2.fromScale(0.08, 0.1),
 				TextColor3 = Color3.fromRGB(180, 0, 0), -- Blood Red
 				TextXAlignment = Enum.TextXAlignment.Left,
 			}),
 
-			Subtitle = React.createElement(MenuStyledText, {
-				Text = "An Episodic Horror Experience",
+			SubtitleContainer = React.createElement("Frame", {
 				Size = UDim2.fromScale(0.4, 0.04),
 				Position = UDim2.fromScale(0.08, 0.23),
-				TextColor3 = Color3.fromRGB(140, 0, 0), -- Slightly darker red
-				TextXAlignment = Enum.TextXAlignment.Left,
+				BackgroundTransparency = 1,
+			}, {
+				Text = React.createElement(MenuStyledText, {
+					Text = gameSubtitle,
+					Size = UDim2.fromScale(1, 1),
+					TextColor3 = Color3.fromRGB(150, 0, 0), -- Adjusted closer to screenshot
+					TextXAlignment = Enum.TextXAlignment.Left,
+					ZIndex = 1,
+				}),
+
+				-- Horizontal Scanlines ("garisnya") overlapping the text
+				Lines = React.createElement("Frame", {
+					Size = UDim2.fromScale(0.8, 1), -- Span across the text area
+					Position = UDim2.fromOffset(0, 0),
+					BackgroundTransparency = 1,
+					ZIndex = 3, -- Placed on top of the subtitle text
+				}, {
+					UIListLayout = React.createElement("UIListLayout", {
+						FillDirection = Enum.FillDirection.Vertical,
+						VerticalAlignment = Enum.VerticalAlignment.Center,
+						Padding = UDim.new(0.15, 0), -- Distribute the lines evenly across the height
+					}),
+					Line1 = React.createElement("Frame", {
+						Size = UDim2.new(1, 0, 0, 1),
+						BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+						BorderSizePixel = 0,
+						BackgroundTransparency = 0.3,
+					}),
+					Line2 = React.createElement("Frame", {
+						Size = UDim2.new(1, 0, 0, 1),
+						BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+						BorderSizePixel = 0,
+						BackgroundTransparency = 0.3,
+					}),
+					Line3 = React.createElement("Frame", {
+						Size = UDim2.new(1, 0, 0, 1),
+						BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+						BorderSizePixel = 0,
+						BackgroundTransparency = 0.3,
+					}),
+					Line4 = React.createElement("Frame", {
+						Size = UDim2.new(1, 0, 0, 1),
+						BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+						BorderSizePixel = 0,
+						BackgroundTransparency = 0.3,
+					}),
+					Line5 = React.createElement("Frame", {
+						Size = UDim2.new(1, 0, 0, 1),
+						BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+						BorderSizePixel = 0,
+						BackgroundTransparency = 0.3,
+					}),
+				}),
 			}),
 
 			-- Menu Options List

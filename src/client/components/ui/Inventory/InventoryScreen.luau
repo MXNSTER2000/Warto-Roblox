@@ -236,24 +236,15 @@ local function InventoryScreen(_props: Props)
 			}),
 		}),
 
-		-- Right Side Background Anchor
-		RightPanelBackground = React.createElement("Frame", {
-			Size = UDim2.new(0, 480, 1, 0),
-			Position = UDim2.fromScale(1, 0),
-			AnchorPoint = Vector2.new(1, 0),
-			BackgroundColor3 = Color3.fromRGB(0, 0, 0), -- Make it pure black but highly transparent
-			BackgroundTransparency = 0.5, -- Adjust to not be overwhelmingly dark
-			BorderSizePixel = 0,
-			ZIndex = 1, -- Behind the content layout
-		}),
-
 		-- Right Side Content Layout
 		RightPanel = React.createElement("Frame", {
 			Size = UDim2.new(0, 480, 1, 0), -- Wider to accommodate more padding
 			Position = UDim2.fromScale(1, 0),
 			AnchorPoint = Vector2.new(1, 0),
-			BackgroundTransparency = 1,
-			ZIndex = 3, -- Safely above the background and global overlay
+			BackgroundColor3 = Color3.fromRGB(0, 0, 0), -- Recombined background
+			BackgroundTransparency = 0.5,
+			BorderSizePixel = 0,
+			ZIndex = 1, -- Base background index
 		}, {
 			-- Vertical Line separating inventory from game world
 			VerticalDivider = React.createElement("Frame", {
@@ -262,6 +253,7 @@ local function InventoryScreen(_props: Props)
 				BackgroundColor3 = Color3.fromRGB(200, 200, 200),
 				BackgroundTransparency = 0.7,
 				BorderSizePixel = 0,
+				ZIndex = 2,
 			}),
 
 			-- Inner Content vertically centered
@@ -303,12 +295,14 @@ local function InventoryScreen(_props: Props)
 						BackgroundTransparency = 1,
 						LayoutOrder = 1,
 						Size = UDim2.fromOffset(120, 50),
+						ZIndex = 2,
 					}, {
 						Indicator = React.createElement("Frame", {
 							Size = UDim2.fromScale(1, 0.05),
 							Position = UDim2.fromScale(0, 1),
 							BackgroundColor3 = Color3.fromRGB(180, 20, 20),
 							BorderSizePixel = 0,
+							ZIndex = 2,
 						}),
 					}),
 
@@ -320,6 +314,7 @@ local function InventoryScreen(_props: Props)
 						BackgroundTransparency = 1,
 						LayoutOrder = 2,
 						Size = UDim2.fromOffset(80, 50),
+						ZIndex = 2,
 					}),
 
 					TabFiles = React.createElement("TextLabel", {
@@ -330,6 +325,7 @@ local function InventoryScreen(_props: Props)
 						BackgroundTransparency = 1,
 						LayoutOrder = 3,
 						Size = UDim2.fromOffset(80, 50),
+						ZIndex = 2,
 					}),
 				}),
 
@@ -347,6 +343,7 @@ local function InventoryScreen(_props: Props)
 					Grid = React.createElement(InventoryGrid, {
 						Items = items,
 						GridConfig = gridConfig,
+						ZIndexOverride = 2,
 						OnSelectItem = handleSelectItem,
 						OnRotateItem = handleRotateItem,
 						CheckCollision = function(targetItem, targetX, targetY)
@@ -397,6 +394,7 @@ local function InventoryScreen(_props: Props)
 					BackgroundTransparency = 0.7,
 					BorderSizePixel = 0,
 					LayoutOrder = 5,
+					ZIndex = 2,
 				}),
 
 				Spacer3 = React.createElement(
@@ -425,6 +423,7 @@ local function InventoryScreen(_props: Props)
 						Size = UDim2.new(1, 0, 0, 30),
 						BackgroundTransparency = 1,
 						LayoutOrder = 1,
+						ZIndex = 2,
 					}),
 
 					Description = React.createElement("TextLabel", {
@@ -438,6 +437,7 @@ local function InventoryScreen(_props: Props)
 						TextWrapped = true,
 						BackgroundTransparency = 1,
 						LayoutOrder = 2,
+						ZIndex = 2,
 					}),
 				}),
 
@@ -447,6 +447,7 @@ local function InventoryScreen(_props: Props)
 					BackgroundTransparency = 0.7,
 					BorderSizePixel = 0,
 					LayoutOrder = 8,
+					ZIndex = 2,
 				}),
 
 				Spacer4 = React.createElement(
@@ -456,20 +457,23 @@ local function InventoryScreen(_props: Props)
 
 				-- Actions
 				Actions = React.createElement("Frame", {
-					Size = UDim2.new(1, 0, 0, 24), -- Shrunk height so TextScaled font becomes smaller
+					Size = UDim2.new(1, 0, 0, 35), -- Make height tall enough for natural font rendering
 					BackgroundTransparency = 1,
 					LayoutOrder = 10,
+					ZIndex = 2,
 				}, {
 					UIListLayout = React.createElement("UIListLayout", {
 						FillDirection = Enum.FillDirection.Horizontal,
-						Padding = UDim.new(0, 30),
+						Padding = UDim.new(0, 50), -- More spacious
 						SortOrder = Enum.SortOrder.LayoutOrder,
+						VerticalAlignment = Enum.VerticalAlignment.Center,
 					}),
 
 					UseBtn = selectedItem and React.createElement(MenuButton, {
 						Text = "USE",
-						Size = UDim2.fromScale(0.3, 1),
+						Size = UDim2.fromOffset(80, 35), -- Absolute explicit sizing matches Menu items
 						LayoutOrder = 1,
+						ZIndex = 2,
 						OnClick = function()
 							print("Use", selectedItem.Name)
 						end,
@@ -477,8 +481,9 @@ local function InventoryScreen(_props: Props)
 
 					DiscardBtn = selectedItem and React.createElement(MenuButton, {
 						Text = "DISCARD",
-						Size = UDim2.fromScale(0.3, 1),
+						Size = UDim2.fromOffset(130, 35), -- Absolute explicit sizing
 						LayoutOrder = 2,
+						ZIndex = 2,
 						OnClick = function()
 							print("Discard", selectedItem.Name)
 						end,
@@ -508,6 +513,7 @@ local function InventoryScreen(_props: Props)
 				Font = Enum.Font.Bodoni,
 				BackgroundTransparency = 1,
 				Size = UDim2.fromOffset(100, 30),
+				ZIndex = 2,
 			}),
 
 			Control2 = React.createElement("TextLabel", {
@@ -517,6 +523,7 @@ local function InventoryScreen(_props: Props)
 				Font = Enum.Font.Bodoni,
 				BackgroundTransparency = 1,
 				Size = UDim2.fromOffset(100, 30),
+				ZIndex = 2,
 			}),
 
 			Control3 = React.createElement("TextLabel", {
@@ -526,6 +533,7 @@ local function InventoryScreen(_props: Props)
 				Font = Enum.Font.Bodoni,
 				BackgroundTransparency = 1,
 				Size = UDim2.fromOffset(100, 30),
+				ZIndex = 2,
 			}),
 
 			ControlClose = React.createElement("TextLabel", {
@@ -535,6 +543,7 @@ local function InventoryScreen(_props: Props)
 				Font = Enum.Font.Bodoni,
 				BackgroundTransparency = 1,
 				Size = UDim2.fromOffset(100, 30),
+				ZIndex = 2,
 			}),
 		}),
 	})

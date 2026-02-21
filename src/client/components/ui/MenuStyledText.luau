@@ -15,8 +15,10 @@ local function MenuStyledText(props)
 		Position = props.Position,
 		AnchorPoint = anchorPoint,
 		BackgroundTransparency = 1,
+		ClipsDescendants = false, -- Essential for offset DropShadows to not clip
 		ZIndex = zIndex,
 	}, {
+		-- Heavy Drop Shadow (Dark depth)
 		Shadow = React.createElement("TextLabel", {
 			Text = props.Text,
 			Size = UDim2.fromScale(1, 1),
@@ -24,17 +26,24 @@ local function MenuStyledText(props)
 			BackgroundTransparency = 1,
 			TextColor3 = Color3.fromRGB(0, 0, 0),
 			TextTransparency = shadowTransparency,
+			TextStrokeColor3 = Color3.fromRGB(0, 0, 0),
+			TextStrokeTransparency = 0.5,
 			TextScaled = true,
 			Font = Enum.Font.Bodoni,
 			TextXAlignment = textXAlignment,
 			ZIndex = zIndex,
 		}),
+
+		-- Main Face
 		Main = React.createElement("TextLabel", {
 			Text = props.Text,
 			Size = UDim2.fromScale(1, 1),
+			Position = UDim2.fromOffset(0, 0),
 			BackgroundTransparency = 1,
 			TextColor3 = textColor,
 			TextTransparency = textTransparency,
+			TextStrokeColor3 = Color3.fromRGB(0, 0, 0),
+			TextStrokeTransparency = 0.5,
 			TextScaled = true,
 			Font = Enum.Font.Bodoni,
 			TextXAlignment = textXAlignment,

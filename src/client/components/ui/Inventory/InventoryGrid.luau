@@ -13,6 +13,7 @@ type Props = {
 	OnMoveItem: (itemId: string, newX: number, newY: number) -> (),
 	OnRotateItem: (itemId: string) -> (),
 	CheckCollision: ((item: InventoryTypes.InventoryItem, x: number, y: number) -> boolean)?,
+	ZIndexOverride: number?,
 }
 
 local function InventoryGrid(props: Props)
@@ -88,8 +89,8 @@ local function InventoryGrid(props: Props)
 	-- Render background slots using UIGridLayout for perfect alignment
 	local slots = {
 		Layout = React.createElement("UIGridLayout", {
-			CellSize = UDim2.fromOffset(config.SlotSize - 1, config.SlotSize - 1),
-			CellPadding = UDim2.fromOffset(1, 1),
+			CellSize = UDim2.fromOffset(config.SlotSize, config.SlotSize),
+			CellPadding = UDim2.fromOffset(0, 0), -- No padding, borders will touch
 			FillDirection = Enum.FillDirection.Horizontal,
 			FillDirectionMaxCells = config.GridWidth,
 			SortOrder = Enum.SortOrder.LayoutOrder,
@@ -101,20 +102,27 @@ local function InventoryGrid(props: Props)
 		slots[string.format("Slot_%d", i)] = React.createElement("Frame", {
 			LayoutOrder = i,
 			BackgroundColor3 = Color3.fromRGB(0, 0, 0),
-			BackgroundTransparency = 1, -- Fully transparent, relying entirely on RightPanelBackground
+			BackgroundTransparency = 1, -- Fully transparent to show the true RightPanel background!
 			BorderSizePixel = 0,
-			ZIndex = 1,
+			ZIndex = props.ZIndexOverride or 1,
 			ClipsDescendants = true,
 		}, {
+			-- Sharp Grid Border
+			Border = React.createElement("UIStroke", {
+				Color = Color3.fromRGB(100, 100, 100),
+				Thickness = 1,
+				Transparency = 0.5,
+			}),
 			-- Diagonal 1
 			Line1 = React.createElement("Frame", {
 				Size = UDim2.new(1.42, 0, 0, 1),
 				Position = UDim2.fromScale(0.5, 0.5),
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Rotation = 45,
-				BackgroundColor3 = Color3.fromRGB(150, 150, 150), -- Brighter Cross
-				BackgroundTransparency = 0.5,
+				BackgroundColor3 = Color3.fromRGB(120, 120, 120), -- Solid crisp lines
+				BackgroundTransparency = 0,
 				BorderSizePixel = 0,
+				ZIndex = (props.ZIndexOverride or 1) + 1,
 			}),
 			-- Diagonal 2
 			Line2 = React.createElement("Frame", {
@@ -122,9 +130,10 @@ local function InventoryGrid(props: Props)
 				Position = UDim2.fromScale(0.5, 0.5),
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Rotation = -45,
-				BackgroundColor3 = Color3.fromRGB(150, 150, 150), -- Brighter Cross
-				BackgroundTransparency = 0.5,
+				BackgroundColor3 = Color3.fromRGB(120, 120, 120), -- Solid crisp lines
+				BackgroundTransparency = 0,
 				BorderSizePixel = 0,
+				ZIndex = (props.ZIndexOverride or 1) + 1,
 			}),
 			-- Quick Slot Number
 			Label = isQuickSlot and React.createElement("TextLabel", {
@@ -135,7 +144,7 @@ local function InventoryGrid(props: Props)
 				TextColor3 = Color3.fromRGB(200, 200, 200),
 				TextSize = 14,
 				Font = Enum.Font.Bodoni,
-				ZIndex = 2,
+				ZIndex = (props.ZIndexOverride or 1) + 2,
 			}),
 		})
 	end
@@ -251,27 +260,29 @@ local function InventoryGrid(props: Props)
 		itemElements["Ghost"] = ghostElement
 	end
 
+	local gridBaseZIndex = props.ZIndexOverride or 1
+
 	return React.createElement("Frame", {
 		Size = UDim2.fromOffset(gridWidthPx, gridHeightPx),
 		BackgroundTransparency = 1, -- Invisible root so it doesn't double stack shadows
 		BorderSizePixel = 0,
 		ClipsDescendants = false,
 		ref = gridRef,
+		ZIndex = gridBaseZIndex,
 	}, {
-		-- Background Grid (Acts as the border color through gaps)
+		-- Background Grid (Slot borders inside)
 		Background = React.createElement("Frame", {
 			Size = UDim2.fromScale(1, 1),
-			BackgroundColor3 = Color3.fromRGB(200, 200, 200), -- Sharp white/grey grid lines
-			BackgroundTransparency = 0.7,
+			BackgroundTransparency = 1, -- Ensure fully transparent base
 			BorderSizePixel = 0,
-			ZIndex = 1,
+			ZIndex = gridBaseZIndex,
 		}, slots),
 
 		-- Items Layer
 		ItemsLayer = React.createElement("Frame", {
 			Size = UDim2.fromScale(1, 1),
 			BackgroundTransparency = 1,
-			ZIndex = 20, -- Ensure items are always on top of grid slots
+			ZIndex = gridBaseZIndex + 5, -- Ensure items are always on top of grid slots
 		}, itemElements),
 	})
 end

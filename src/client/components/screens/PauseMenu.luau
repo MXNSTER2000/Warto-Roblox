@@ -48,7 +48,7 @@ local function PauseMenu(props)
 				Size = UDim2.fromScale(0.4, 0.1),
 				Position = UDim2.fromScale(0.05, 0.03),
 				TextColor3 = Color3.fromRGB(200, 200, 200),
-				TextXAlignment = Enum.TextXAlignment.Left,
+				TextXAlignment = Enum.TextXAlignment.Right,
 			}),
 
 			-- Menu Options List (Reusing MenuButton for consistency)
