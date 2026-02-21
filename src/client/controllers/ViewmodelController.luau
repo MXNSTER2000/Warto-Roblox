@@ -66,7 +66,11 @@ local function setupRiggedViewmodel(character)
 
 	local hum = viewmodel:FindFirstChild("Humanoid") or viewmodel:FindFirstChild("AnimationController")
 	if hum then
-		animator = hum:FindFirstChild("Animator") or Instance.new("Animator", hum)
+		animator = hum:FindFirstChild("Animator")
+		if not animator then
+			animator = Instance.new("Animator")
+			animator.Parent = hum
+		end
 		for _, child in ipairs(viewmodel:GetChildren()) do
 			if child:IsA("Animation") then
 				loadedAnimations[child.Name] = animator:LoadAnimation(child)
@@ -76,7 +80,11 @@ local function setupRiggedViewmodel(character)
 
 	local shirt = character:FindFirstChildOfClass("Shirt")
 	if shirt then
-		local vmShirt = viewmodel:FindFirstChildOfClass("Shirt") or Instance.new("Shirt", viewmodel)
+		local vmShirt = viewmodel:FindFirstChildOfClass("Shirt")
+		if not vmShirt then
+			vmShirt = Instance.new("Shirt")
+			vmShirt.Parent = viewmodel
+		end
 		vmShirt.ShirtTemplate = shirt.ShirtTemplate
 	end
 
@@ -84,7 +92,7 @@ local function setupRiggedViewmodel(character)
 end
 
 -- Procedural Fallback (Simple Blocks)
-local function setupProceduralViewmodel(character)
+local function setupProceduralViewmodel(_character)
 	if viewmodel then
 		viewmodel:Destroy()
 	end
@@ -134,7 +142,7 @@ function ViewmodelController.Start()
 	player.CharacterAdded:Connect(onCharacterAdded)
 
 	-- Input Binding
-	ContextActionService:BindAction("Aim", function(actionName, inputState)
+	ContextActionService:BindAction("Aim", function(_actionName, inputState)
 		if inputState == Enum.UserInputState.Begin then
 			ViewmodelController.SetAiming(true)
 		elseif inputState == Enum.UserInputState.End then
