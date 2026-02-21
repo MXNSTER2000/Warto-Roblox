@@ -88,8 +88,8 @@ local function InventoryGrid(props: Props)
 	-- Render background slots using UIGridLayout for perfect alignment
 	local slots = {
 		Layout = React.createElement("UIGridLayout", {
-			CellSize = UDim2.fromOffset(config.SlotSize - 2, config.SlotSize - 2),
-			CellPadding = UDim2.fromOffset(2, 2),
+			CellSize = UDim2.fromOffset(config.SlotSize - 1, config.SlotSize - 1),
+			CellPadding = UDim2.fromOffset(1, 1),
 			FillDirection = Enum.FillDirection.Horizontal,
 			FillDirectionMaxCells = config.GridWidth,
 			SortOrder = Enum.SortOrder.LayoutOrder,
@@ -100,10 +100,32 @@ local function InventoryGrid(props: Props)
 		local isQuickSlot = i <= 4
 		slots[string.format("Slot_%d", i)] = React.createElement("Frame", {
 			LayoutOrder = i,
-			BackgroundColor3 = Color3.fromRGB(30, 30, 30), -- Lighter slot color
+			BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+			BackgroundTransparency = 1, -- Fully transparent, relying entirely on RightPanelBackground
 			BorderSizePixel = 0,
 			ZIndex = 1,
+			ClipsDescendants = true,
 		}, {
+			-- Diagonal 1
+			Line1 = React.createElement("Frame", {
+				Size = UDim2.new(1.42, 0, 0, 1),
+				Position = UDim2.fromScale(0.5, 0.5),
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Rotation = 45,
+				BackgroundColor3 = Color3.fromRGB(150, 150, 150), -- Brighter Cross
+				BackgroundTransparency = 0.5,
+				BorderSizePixel = 0,
+			}),
+			-- Diagonal 2
+			Line2 = React.createElement("Frame", {
+				Size = UDim2.new(1.42, 0, 0, 1),
+				Position = UDim2.fromScale(0.5, 0.5),
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Rotation = -45,
+				BackgroundColor3 = Color3.fromRGB(150, 150, 150), -- Brighter Cross
+				BackgroundTransparency = 0.5,
+				BorderSizePixel = 0,
+			}),
 			-- Quick Slot Number
 			Label = isQuickSlot and React.createElement("TextLabel", {
 				Size = UDim2.fromScale(0.3, 0.3),
@@ -112,7 +134,7 @@ local function InventoryGrid(props: Props)
 				Text = tostring(i),
 				TextColor3 = Color3.fromRGB(200, 200, 200),
 				TextSize = 14,
-				Font = Enum.Font.GothamBold,
+				Font = Enum.Font.Bodoni,
 				ZIndex = 2,
 			}),
 		})
@@ -231,16 +253,16 @@ local function InventoryGrid(props: Props)
 
 	return React.createElement("Frame", {
 		Size = UDim2.fromOffset(gridWidthPx, gridHeightPx),
-		BackgroundColor3 = Color3.fromRGB(120, 120, 120), -- Lighter Grid Line/Border Color
-		BorderColor3 = Color3.fromRGB(120, 120, 120),
-		BorderSizePixel = 2, -- Outer border
-		ClipsDescendants = false, -- Allow dragged item to slightly overflow if needed
+		BackgroundTransparency = 1, -- Invisible root so it doesn't double stack shadows
+		BorderSizePixel = 0,
+		ClipsDescendants = false,
 		ref = gridRef,
 	}, {
 		-- Background Grid (Acts as the border color through gaps)
 		Background = React.createElement("Frame", {
 			Size = UDim2.fromScale(1, 1),
-			BackgroundColor3 = Color3.fromRGB(120, 120, 120), -- Grid Line Color
+			BackgroundColor3 = Color3.fromRGB(200, 200, 200), -- Sharp white/grey grid lines
+			BackgroundTransparency = 0.7,
 			BorderSizePixel = 0,
 			ZIndex = 1,
 		}, slots),

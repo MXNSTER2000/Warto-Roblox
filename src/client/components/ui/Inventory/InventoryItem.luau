@@ -43,17 +43,17 @@ local function InventoryItem(props: Props)
 
 	if isGhost then
 		if props.IsValidPlacement == false then
-			bgColor = Color3.fromRGB(255, 50, 50) -- Red
+			bgColor = Color3.fromRGB(180, 20, 20) -- Deep Red
 		else
-			bgColor = Color3.fromRGB(255, 255, 255) -- White
+			bgColor = Color3.fromRGB(200, 200, 200) -- White/Silver
 		end
-		bgTransparency = 0.5
+		bgTransparency = 0.6
 		borderColor = bgColor
 		imageTransparency = 0.5
 	else
-		bgColor = props.IsSelected and Color3.fromRGB(150, 150, 150) or Color3.fromRGB(80, 80, 80)
-		bgTransparency = 0.2
-		borderColor = props.IsSelected and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(120, 120, 120)
+		bgColor = props.IsSelected and Color3.fromRGB(200, 200, 200) or Color3.fromRGB(30, 30, 30)
+		bgTransparency = props.IsSelected and 0.85 or 0.95
+		borderColor = props.IsSelected and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(100, 100, 100)
 		imageTransparency = 0
 	end
 
@@ -97,8 +97,8 @@ local function InventoryItem(props: Props)
 			Text = item.Name,
 			TextColor3 = Color3.fromRGB(255, 255, 255),
 			TextTransparency = imageTransparency,
-			TextSize = 10,
-			Font = Enum.Font.Gotham,
+			TextSize = 12,
+			Font = Enum.Font.Bodoni,
 			TextWrapped = true,
 			ZIndex = (props.ZIndexOverride or (isGhost and 15 or 5)) + 1,
 		}),

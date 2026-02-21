@@ -196,80 +196,153 @@ local function InventoryScreen(_props: Props)
 		Overlay = React.createElement("Frame", {
 			Size = UDim2.fromScale(1, 1),
 			BackgroundColor3 = Color3.fromRGB(0, 0, 0),
-			BackgroundTransparency = 0.7, -- Light dim
+			BackgroundTransparency = 0.35, -- Darker, more atmospheric
 			ZIndex = 0,
 		}),
 
-		-- Main Container
-		Container = React.createElement("Frame", {
-			Size = UDim2.fromScale(0.9, 0.85),
-			Position = UDim2.fromScale(0.5, 0.5),
-			AnchorPoint = Vector2.new(0.5, 0.5),
+		-- Objective Placeholder (Top Left)
+		ObjectiveContainer = React.createElement("Frame", {
+			Size = UDim2.fromOffset(300, 40),
+			Position = UDim2.fromOffset(40, 40),
 			BackgroundTransparency = 1,
 			ZIndex = 2,
 		}, {
-			-- Top Tabs (Centered)
-			TabsContainer = React.createElement("Frame", {
-				Size = UDim2.fromScale(1, 0.1),
+			Icon = React.createElement("TextLabel", {
+				Text = "▶",
+				TextColor3 = Color3.fromRGB(200, 200, 200),
+				TextSize = 14,
+				Font = Enum.Font.GothamBold,
+				Size = UDim2.fromOffset(20, 40),
+				BackgroundTransparency = 1,
+				Position = UDim2.fromOffset(0, 0),
+			}),
+			Text = React.createElement("TextLabel", {
+				Text = "Head to the attic",
+				TextColor3 = Color3.fromRGB(200, 200, 200),
+				TextSize = 18,
+				Font = Enum.Font.Bodoni,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				Size = UDim2.fromOffset(270, 40),
+				Position = UDim2.fromOffset(30, 0),
+				BackgroundTransparency = 1,
+			}),
+			-- Small line under objective like in RE7
+			Line = React.createElement("Frame", {
+				Size = UDim2.new(1, 0, 0, 1),
+				Position = UDim2.fromScale(0, 1),
+				BackgroundColor3 = Color3.fromRGB(200, 200, 200),
+				BackgroundTransparency = 0.6,
+				BorderSizePixel = 0,
+			}),
+		}),
+
+		-- Right Side Background Anchor
+		RightPanelBackground = React.createElement("Frame", {
+			Size = UDim2.new(0, 480, 1, 0),
+			Position = UDim2.fromScale(1, 0),
+			AnchorPoint = Vector2.new(1, 0),
+			BackgroundColor3 = Color3.fromRGB(0, 0, 0), -- Make it pure black but highly transparent
+			BackgroundTransparency = 0.5, -- Adjust to not be overwhelmingly dark
+			BorderSizePixel = 0,
+			ZIndex = 1, -- Behind the content layout
+		}),
+
+		-- Right Side Content Layout
+		RightPanel = React.createElement("Frame", {
+			Size = UDim2.new(0, 480, 1, 0), -- Wider to accommodate more padding
+			Position = UDim2.fromScale(1, 0),
+			AnchorPoint = Vector2.new(1, 0),
+			BackgroundTransparency = 1,
+			ZIndex = 3, -- Safely above the background and global overlay
+		}, {
+			-- Vertical Line separating inventory from game world
+			VerticalDivider = React.createElement("Frame", {
+				Size = UDim2.new(0, 1, 1, 0),
+				Position = UDim2.fromScale(0, 0),
+				BackgroundColor3 = Color3.fromRGB(200, 200, 200),
+				BackgroundTransparency = 0.7,
+				BorderSizePixel = 0,
+			}),
+
+			-- Inner Content vertically centered
+			CenterContent = React.createElement("Frame", {
+				Size = UDim2.fromScale(1, 1),
 				Position = UDim2.fromScale(0, 0),
 				BackgroundTransparency = 1,
 			}, {
 				UIListLayout = React.createElement("UIListLayout", {
-					FillDirection = Enum.FillDirection.Horizontal,
+					FillDirection = Enum.FillDirection.Vertical,
+					VerticalAlignment = Enum.VerticalAlignment.Center,
 					HorizontalAlignment = Enum.HorizontalAlignment.Center,
-					Padding = UDim.new(0, 60),
 					SortOrder = Enum.SortOrder.LayoutOrder,
 				}),
 
-				TabInventory = React.createElement("TextLabel", {
-					Text = "INVENTORY",
-					TextColor3 = Color3.fromRGB(255, 255, 255),
-					TextSize = 22,
-					Font = Enum.Font.GothamBold,
+				Padding = React.createElement("UIPadding", {
+					PaddingLeft = UDim.new(0, 40),
+					PaddingRight = UDim.new(0, 40),
+				}),
+
+				-- Tabs
+				TabsContainer = React.createElement("Frame", {
+					Size = UDim2.new(1, 0, 0, 50),
 					BackgroundTransparency = 1,
 					LayoutOrder = 1,
-					Size = UDim2.fromOffset(140, 50),
 				}, {
-					-- Active Indicator
-					Indicator = React.createElement("Frame", {
-						Size = UDim2.fromScale(1, 0.05),
-						Position = UDim2.fromScale(0, 1),
-						BackgroundColor3 = Color3.fromRGB(200, 0, 0), -- RE Red Accent
-						BorderSizePixel = 0,
+					UIListLayout = React.createElement("UIListLayout", {
+						FillDirection = Enum.FillDirection.Horizontal,
+						HorizontalAlignment = Enum.HorizontalAlignment.Center,
+						Padding = UDim.new(0, 30),
+						SortOrder = Enum.SortOrder.LayoutOrder,
+					}),
+
+					TabInventory = React.createElement("TextLabel", {
+						Text = "INVENTORY",
+						TextColor3 = Color3.fromRGB(255, 255, 255),
+						TextSize = 20,
+						Font = Enum.Font.Bodoni,
+						BackgroundTransparency = 1,
+						LayoutOrder = 1,
+						Size = UDim2.fromOffset(120, 50),
+					}, {
+						Indicator = React.createElement("Frame", {
+							Size = UDim2.fromScale(1, 0.05),
+							Position = UDim2.fromScale(0, 1),
+							BackgroundColor3 = Color3.fromRGB(180, 20, 20),
+							BorderSizePixel = 0,
+						}),
+					}),
+
+					TabMap = React.createElement("TextLabel", {
+						Text = "MAP",
+						TextColor3 = Color3.fromRGB(120, 120, 120),
+						TextSize = 20,
+						Font = Enum.Font.Bodoni,
+						BackgroundTransparency = 1,
+						LayoutOrder = 2,
+						Size = UDim2.fromOffset(80, 50),
+					}),
+
+					TabFiles = React.createElement("TextLabel", {
+						Text = "FILES",
+						TextColor3 = Color3.fromRGB(120, 120, 120),
+						TextSize = 20,
+						Font = Enum.Font.Bodoni,
+						BackgroundTransparency = 1,
+						LayoutOrder = 3,
+						Size = UDim2.fromOffset(80, 50),
 					}),
 				}),
 
-				TabMap = React.createElement("TextLabel", {
-					Text = "MAP",
-					TextColor3 = Color3.fromRGB(100, 100, 100),
-					TextSize = 22,
-					Font = Enum.Font.GothamBold,
-					BackgroundTransparency = 1,
-					LayoutOrder = 2,
-					Size = UDim2.fromOffset(100, 50),
-				}),
+				Spacer1 = React.createElement(
+					"Frame",
+					{ Size = UDim2.new(1, 0, 0, 15), BackgroundTransparency = 1, LayoutOrder = 2 }
+				),
 
-				TabFiles = React.createElement("TextLabel", {
-					Text = "FILES",
-					TextColor3 = Color3.fromRGB(100, 100, 100),
-					TextSize = 22,
-					Font = Enum.Font.GothamBold,
+				-- Grid Wrapper
+				GridWrapper = React.createElement("Frame", {
+					Size = UDim2.fromOffset(400, 320),
 					BackgroundTransparency = 1,
 					LayoutOrder = 3,
-					Size = UDim2.fromOffset(100, 50),
-				}),
-			}),
-
-			-- Content Area
-			Content = React.createElement("Frame", {
-				Size = UDim2.fromScale(1, 0.8),
-				Position = UDim2.fromScale(0, 0.12),
-				BackgroundTransparency = 1,
-			}, {
-				-- Left: Grid
-				GridWrapper = React.createElement("Frame", {
-					Size = UDim2.fromScale(0.65, 1),
-					BackgroundTransparency = 1,
 				}, {
 					Grid = React.createElement(InventoryGrid, {
 						Items = items,
@@ -313,153 +386,155 @@ local function InventoryScreen(_props: Props)
 					}),
 				}),
 
-				-- Divider
-				Divider = React.createElement("Frame", {
-					Position = UDim2.fromScale(0.67, 0.05),
-					Size = UDim2.fromScale(0.002, 0.9), -- Relative width
-					BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-					BackgroundTransparency = 0.8,
+				Spacer2 = React.createElement(
+					"Frame",
+					{ Size = UDim2.new(1, 0, 0, 15), BackgroundTransparency = 1, LayoutOrder = 4 }
+				),
+
+				HorizontalDivider = React.createElement("Frame", {
+					Size = UDim2.new(1, 0, 0, 1),
+					BackgroundColor3 = Color3.fromRGB(200, 200, 200),
+					BackgroundTransparency = 0.7,
 					BorderSizePixel = 0,
+					LayoutOrder = 5,
 				}),
 
-				-- Right: Details
-				DetailsWrapper = React.createElement("Frame", {
-					Size = UDim2.fromScale(0.3, 1),
-					Position = UDim2.fromScale(0.7, 0),
+				Spacer3 = React.createElement(
+					"Frame",
+					{ Size = UDim2.new(1, 0, 0, 10), BackgroundTransparency = 1, LayoutOrder = 6 }
+				),
+
+				-- Info Area
+				InfoArea = React.createElement("Frame", {
+					Size = UDim2.new(1, 0, 0, 120),
 					BackgroundTransparency = 1,
+					LayoutOrder = 7,
 				}, {
-					-- Item Preview
-					PreviewBox = React.createElement("Frame", {
-						Size = UDim2.fromScale(1, 0.4),
-						BackgroundColor3 = Color3.fromRGB(0, 0, 0),
-						BackgroundTransparency = 0.6,
-					}, {
-						Image = React.createElement("ImageLabel", {
-							Size = UDim2.fromScale(0.9, 0.9),
-							Position = UDim2.fromScale(0.05, 0.05),
-							BackgroundTransparency = 1,
-							Image = selectedItem and selectedItem.Image or "",
-							ImageColor3 = Color3.fromRGB(255, 255, 255),
-							ScaleType = Enum.ScaleType.Fit,
-						}),
+					UIListLayout = React.createElement("UIListLayout", {
+						FillDirection = Enum.FillDirection.Vertical,
+						Padding = UDim.new(0, 10),
+						SortOrder = Enum.SortOrder.LayoutOrder,
 					}),
 
-					-- Item Info
-					InfoBox = React.createElement("Frame", {
-						Size = UDim2.fromScale(1, 0.55),
-						Position = UDim2.fromScale(0, 0.45),
+					Name = React.createElement("TextLabel", {
+						Text = selectedItem and string.upper(selectedItem.Name) or "",
+						TextColor3 = Color3.fromRGB(255, 255, 255),
+						TextSize = 28,
+						Font = Enum.Font.Bodoni,
+						TextXAlignment = Enum.TextXAlignment.Left,
+						Size = UDim2.new(1, 0, 0, 30),
 						BackgroundTransparency = 1,
-					}, {
-						UIListLayout = React.createElement("UIListLayout", {
-							Padding = UDim.new(0, 10),
-							SortOrder = Enum.SortOrder.LayoutOrder,
-						}),
+						LayoutOrder = 1,
+					}),
 
-						Name = React.createElement("TextLabel", {
-							Text = selectedItem and string.upper(selectedItem.Name) or "",
-							TextColor3 = Color3.fromRGB(255, 255, 255),
-							TextSize = 32, -- Larger
-							Font = Enum.Font.GothamBlack, -- Boler
-							TextXAlignment = Enum.TextXAlignment.Left,
-							Size = UDim2.fromScale(1, 0.15),
-							BackgroundTransparency = 1,
-							LayoutOrder = 1,
-						}),
+					Description = React.createElement("TextLabel", {
+						Text = selectedItem and selectedItem.Description or "",
+						TextColor3 = Color3.fromRGB(200, 200, 200),
+						TextSize = 16,
+						Font = Enum.Font.Bodoni,
+						TextXAlignment = Enum.TextXAlignment.Left,
+						TextYAlignment = Enum.TextYAlignment.Top,
+						Size = UDim2.new(1, 0, 0, 80),
+						TextWrapped = true,
+						BackgroundTransparency = 1,
+						LayoutOrder = 2,
+					}),
+				}),
 
-						Description = React.createElement("TextLabel", {
-							Text = selectedItem and selectedItem.Description or "",
-							TextColor3 = Color3.fromRGB(180, 180, 180),
-							TextSize = 18,
-							Font = Enum.Font.Gotham,
-							TextXAlignment = Enum.TextXAlignment.Left,
-							TextYAlignment = Enum.TextYAlignment.Top,
-							TextWrapped = true,
-							Size = UDim2.fromScale(1, 0.4),
-							BackgroundTransparency = 1,
-							LayoutOrder = 2,
-						}),
+				HorizontalDivider2 = React.createElement("Frame", {
+					Size = UDim2.new(1, 0, 0, 1),
+					BackgroundColor3 = Color3.fromRGB(200, 200, 200),
+					BackgroundTransparency = 0.7,
+					BorderSizePixel = 0,
+					LayoutOrder = 8,
+				}),
 
-						-- Actions Container
-						Actions = selectedItem and React.createElement("Frame", {
-							Size = UDim2.fromScale(1, 0.3),
-							BackgroundTransparency = 1,
-							LayoutOrder = 3,
-						}, {
-							UIListLayout = React.createElement("UIListLayout", {
-								FillDirection = Enum.FillDirection.Horizontal,
-								Padding = UDim.new(0, 10),
-								SortOrder = Enum.SortOrder.LayoutOrder,
-							}),
+				Spacer4 = React.createElement(
+					"Frame",
+					{ Size = UDim2.new(1, 0, 0, 10), BackgroundTransparency = 1, LayoutOrder = 9 }
+				),
 
-							UseBtn = React.createElement(MenuButton, {
-								Text = "USE",
-								Size = UDim2.fromScale(0.45, 1),
-								LayoutOrder = 1,
-								OnClick = function()
-									print("Use", selectedItem.Name)
-								end,
-							}),
+				-- Actions
+				Actions = React.createElement("Frame", {
+					Size = UDim2.new(1, 0, 0, 24), -- Shrunk height so TextScaled font becomes smaller
+					BackgroundTransparency = 1,
+					LayoutOrder = 10,
+				}, {
+					UIListLayout = React.createElement("UIListLayout", {
+						FillDirection = Enum.FillDirection.Horizontal,
+						Padding = UDim.new(0, 30),
+						SortOrder = Enum.SortOrder.LayoutOrder,
+					}),
 
-							DiscardBtn = React.createElement(MenuButton, {
-								Text = "DISCARD",
-								Size = UDim2.fromScale(0.45, 1),
-								LayoutOrder = 2,
-								OnClick = function()
-									print("Discard", selectedItem.Name)
-								end,
-							}),
-						}),
+					UseBtn = selectedItem and React.createElement(MenuButton, {
+						Text = "USE",
+						Size = UDim2.fromScale(0.3, 1),
+						LayoutOrder = 1,
+						OnClick = function()
+							print("Use", selectedItem.Name)
+						end,
+					}),
+
+					DiscardBtn = selectedItem and React.createElement(MenuButton, {
+						Text = "DISCARD",
+						Size = UDim2.fromScale(0.3, 1),
+						LayoutOrder = 2,
+						OnClick = function()
+							print("Discard", selectedItem.Name)
+						end,
 					}),
 				}),
 			}),
+		}),
 
-			-- Footer (Controls)
-			Footer = React.createElement("Frame", {
-				Size = UDim2.fromScale(1, 0.05),
-				Position = UDim2.fromScale(0, 0.95),
+		-- Footer (Controls) at Absolute Bottom
+		Footer = React.createElement("Frame", {
+			Size = UDim2.new(1, 0, 0, 30),
+			Position = UDim2.new(0, 0, 1, -15), -- Moved lower
+			AnchorPoint = Vector2.new(0, 1),
+			BackgroundTransparency = 1,
+			ZIndex = 2,
+		}, {
+			Layout = React.createElement("UIListLayout", {
+				FillDirection = Enum.FillDirection.Horizontal,
+				HorizontalAlignment = Enum.HorizontalAlignment.Center,
+				Padding = UDim.new(0, 15), -- Smaller spacing
+			}),
+
+			Control1 = React.createElement("TextLabel", {
+				Text = "[LMB] SELECT",
+				TextColor3 = Color3.fromRGB(200, 200, 200),
+				TextSize = 13, -- Smaller text
+				Font = Enum.Font.Bodoni,
 				BackgroundTransparency = 1,
-			}, {
-				Layout = React.createElement("UIListLayout", {
-					FillDirection = Enum.FillDirection.Horizontal,
-					HorizontalAlignment = Enum.HorizontalAlignment.Right,
-					Padding = UDim.new(0, 30),
-				}),
+				Size = UDim2.fromOffset(100, 30),
+			}),
 
-				Control1 = React.createElement("TextLabel", {
-					Text = "[LMB] SELECT",
-					TextColor3 = Color3.fromRGB(200, 200, 200),
-					TextSize = 16,
-					Font = Enum.Font.GothamBold,
-					BackgroundTransparency = 1,
-					Size = UDim2.fromOffset(120, 30),
-				}),
+			Control2 = React.createElement("TextLabel", {
+				Text = "[RMB] ROTATE",
+				TextColor3 = Color3.fromRGB(200, 200, 200),
+				TextSize = 13,
+				Font = Enum.Font.Bodoni,
+				BackgroundTransparency = 1,
+				Size = UDim2.fromOffset(100, 30),
+			}),
 
-				Control2 = React.createElement("TextLabel", {
-					Text = "[RMB] ROTATE",
-					TextColor3 = Color3.fromRGB(200, 200, 200),
-					TextSize = 16,
-					Font = Enum.Font.GothamBold,
-					BackgroundTransparency = 1,
-					Size = UDim2.fromOffset(120, 30),
-				}),
+			Control3 = React.createElement("TextLabel", {
+				Text = "[DRAG] MOVE",
+				TextColor3 = Color3.fromRGB(200, 200, 200),
+				TextSize = 13,
+				Font = Enum.Font.Bodoni,
+				BackgroundTransparency = 1,
+				Size = UDim2.fromOffset(100, 30),
+			}),
 
-				Control3 = React.createElement("TextLabel", {
-					Text = "[DRAG] MOVE",
-					TextColor3 = Color3.fromRGB(200, 200, 200),
-					TextSize = 16,
-					Font = Enum.Font.GothamBold,
-					BackgroundTransparency = 1,
-					Size = UDim2.fromOffset(120, 30),
-				}),
-
-				ControlClose = React.createElement("TextLabel", {
-					Text = "[TAB] CLOSE",
-					TextColor3 = Color3.fromRGB(200, 200, 200),
-					TextSize = 16,
-					Font = Enum.Font.GothamBold,
-					BackgroundTransparency = 1,
-					Size = UDim2.fromOffset(120, 30),
-				}),
+			ControlClose = React.createElement("TextLabel", {
+				Text = "[TAB] CLOSE",
+				TextColor3 = Color3.fromRGB(200, 200, 200),
+				TextSize = 13,
+				Font = Enum.Font.Bodoni,
+				BackgroundTransparency = 1,
+				Size = UDim2.fromOffset(100, 30),
 			}),
 		}),
 	})
