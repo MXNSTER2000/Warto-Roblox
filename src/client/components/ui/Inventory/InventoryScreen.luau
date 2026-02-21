@@ -124,24 +124,7 @@ local function InventoryScreen(_props: Props)
 		setSelectedItem(item)
 	end
 
-	-- Function to rotate item
-	local function handleRotateItem(itemId: string)
-		setItems(function(prevItems)
-			local newItems = {}
-			for _, item in ipairs(prevItems) do
-				if item.Id == itemId then
-					local newItem = table.clone(item)
-					newItem.Rotation = (item.Rotation + 90) % 360
-					table.insert(newItems, newItem)
-				else
-					table.insert(newItems, item)
-				end
-			end
-			return newItems
-		end)
-	end
-
-	-- Helper to check collision
+	-- Helper to check collision (defined before handleRotateItem so it can be used there)
 	local function checkCollision(targetItem, targetX, targetY, targetRotation, allItems)
 		-- Check Bounds
 		local width = (targetRotation == 90 or targetRotation == 270) and targetItem.Size.Height
@@ -185,6 +168,23 @@ local function InventoryScreen(_props: Props)
 		end
 
 		return false
+	end
+
+	-- Function to rotate item (always allowed — revert happens on failed drop)
+	local function handleRotateItem(itemId: string)
+		setItems(function(prevItems)
+			local newItems = {}
+			for _, item in ipairs(prevItems) do
+				if item.Id == itemId then
+					local newItem = table.clone(item)
+					newItem.Rotation = (item.Rotation + 90) % 360
+					table.insert(newItems, newItem)
+				else
+					table.insert(newItems, item)
+				end
+			end
+			return newItems
+		end)
 	end
 
 	return React.createElement("Frame", {
@@ -349,7 +349,7 @@ local function InventoryScreen(_props: Props)
 						CheckCollision = function(targetItem, targetX, targetY)
 							return checkCollision(targetItem, targetX, targetY, targetItem.Rotation, items)
 						end,
-						OnMoveItem = function(itemId, newX, newY)
+						OnMoveItem = function(itemId, newX, newY, originalRotation)
 							setItems(function(prevItems)
 								local itemToMove
 								for _, item in ipairs(prevItems) do
@@ -364,6 +364,7 @@ local function InventoryScreen(_props: Props)
 								end
 
 								if not checkCollision(itemToMove, newX, newY, itemToMove.Rotation, prevItems) then
+									-- Valid placement: update position, keep current rotation
 									local newItems = {}
 									for _, item in ipairs(prevItems) do
 										if item.Id == itemId then
@@ -376,6 +377,20 @@ local function InventoryScreen(_props: Props)
 									end
 									return newItems
 								else
+									-- Failed placement: revert BOTH position and rotation
+									if originalRotation ~= nil and originalRotation ~= itemToMove.Rotation then
+										local newItems = {}
+										for _, item in ipairs(prevItems) do
+											if item.Id == itemId then
+												local newItem = table.clone(item)
+												newItem.Rotation = originalRotation
+												table.insert(newItems, newItem)
+											else
+												table.insert(newItems, item)
+											end
+										end
+										return newItems
+									end
 									return prevItems
 								end
 							end)

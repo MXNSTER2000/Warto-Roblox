@@ -6,11 +6,30 @@ local React = require(Packages.react)
 local InventoryTypes = require(ReplicatedStorage.Shared.types.InventoryTypes)
 local InventoryItem = require(script.Parent.InventoryItem)
 
+-- ═══════════════════════════════════════════════════════
+-- GRID STYLE CONFIG — Tweak these to adjust the grid look
+-- ═══════════════════════════════════════════════════════
+local SLOT_GUTTER_SIZE = 6 -- Pixel gap (visual shrink) for each slot
+local SLOT_BG_COLOR = Color3.fromRGB(0, 0, 0) -- Slot background color
+local SLOT_BG_TRANSPARENCY = 1 -- 1 = invisible, 0 = fully opaque
+
+-- Slot Border (UIStroke)
+local SLOT_BORDER_COLOR = Color3.fromRGB(255, 255, 255)
+local SLOT_BORDER_THICKNESS = 1
+local SLOT_BORDER_TRANSPARENCY = 0.5
+
+-- Slot Cross Lines
+local DIAGONAL_MODE = "x" -- "x" = diagonal cross (45°), "+" = plus cross (0°/90°)
+local DIAGONAL_COLOR = Color3.fromRGB(100, 100, 100)
+local DIAGONAL_TRANSPARENCY = 0 -- 0 = fully visible, 1 = invisible
+local DIAGONAL_LINE_LENGTH = 0.5 -- Scale length of each line (1.42 = corner-to-corner for "x", 1 = edge-to-edge for "+")
+local DIAGONAL_LINE_THICKNESS = 1 -- Pixel thickness of each line
+
 type Props = {
 	Items: { InventoryTypes.InventoryItem },
 	GridConfig: InventoryTypes.InventoryConfig,
 	OnSelectItem: (itemId: string) -> (),
-	OnMoveItem: (itemId: string, newX: number, newY: number) -> (),
+	OnMoveItem: (itemId: string, newX: number, newY: number, originalRotation: number) -> (),
 	OnRotateItem: (itemId: string) -> (),
 	CheckCollision: ((item: InventoryTypes.InventoryItem, x: number, y: number) -> boolean)?,
 	ZIndexOverride: number?,
@@ -27,6 +46,7 @@ local function InventoryGrid(props: Props)
 		draggedItemId = nil :: string?,
 		dragOffset = Vector2.new(0, 0), -- Offset from item TopLeft to Mouse
 		mousePos = Vector2.new(0, 0),
+		originalRotation = 0, -- Save rotation at drag start for revert
 	})
 
 	local gridRef = React.useRef(nil :: Frame?)
@@ -65,9 +85,9 @@ local function InventoryGrid(props: Props)
 					local newX = math.floor(relativePos.X / config.SlotSize) + 1
 					local newY = math.floor(relativePos.Y / config.SlotSize) + 1
 
-					-- Call move callback
+					-- Call move callback with original rotation for revert
 					if props.OnMoveItem then
-						props.OnMoveItem(dragState.draggedItemId, newX, newY)
+						props.OnMoveItem(dragState.draggedItemId, newX, newY, dragState.originalRotation)
 					end
 				end
 
@@ -76,6 +96,7 @@ local function InventoryGrid(props: Props)
 					draggedItemId = nil,
 					dragOffset = Vector2.new(0, 0),
 					mousePos = Vector2.new(0, 0),
+					originalRotation = 0,
 				})
 			end
 		end)
@@ -86,7 +107,6 @@ local function InventoryGrid(props: Props)
 		end
 	end, { dragState.isDragging, dragState.draggedItemId, config })
 
-	-- Render background slots using UIGridLayout for perfect alignment
 	local slots = {
 		Layout = React.createElement("UIGridLayout", {
 			CellSize = UDim2.fromOffset(config.SlotSize, config.SlotSize),
@@ -98,53 +118,51 @@ local function InventoryGrid(props: Props)
 	}
 
 	for i = 1, (config.GridWidth * config.GridHeight) do
-		local isQuickSlot = i <= 4
+		local halfGutter = SLOT_GUTTER_SIZE / 2
 		slots[string.format("Slot_%d", i)] = React.createElement("Frame", {
 			LayoutOrder = i,
-			BackgroundColor3 = Color3.fromRGB(0, 0, 0),
-			BackgroundTransparency = 1, -- Fully transparent to show the true RightPanel background!
+			BackgroundColor3 = SLOT_BG_COLOR,
+			BackgroundTransparency = SLOT_BG_TRANSPARENCY,
 			BorderSizePixel = 0,
 			ZIndex = props.ZIndexOverride or 1,
-			ClipsDescendants = true,
 		}, {
-			-- Sharp Grid Border
-			Border = React.createElement("UIStroke", {
-				Color = Color3.fromRGB(100, 100, 100),
-				Thickness = 1,
-				Transparency = 0.5,
-			}),
-			-- Diagonal 1
-			Line1 = React.createElement("Frame", {
-				Size = UDim2.new(1.42, 0, 0, 1),
-				Position = UDim2.fromScale(0.5, 0.5),
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Rotation = 45,
-				BackgroundColor3 = Color3.fromRGB(120, 120, 120), -- Solid crisp lines
-				BackgroundTransparency = 0,
-				BorderSizePixel = 0,
-				ZIndex = (props.ZIndexOverride or 1) + 1,
-			}),
-			-- Diagonal 2
-			Line2 = React.createElement("Frame", {
-				Size = UDim2.new(1.42, 0, 0, 1),
-				Position = UDim2.fromScale(0.5, 0.5),
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Rotation = -45,
-				BackgroundColor3 = Color3.fromRGB(120, 120, 120), -- Solid crisp lines
-				BackgroundTransparency = 0,
-				BorderSizePixel = 0,
-				ZIndex = (props.ZIndexOverride or 1) + 1,
-			}),
-			-- Quick Slot Number
-			Label = isQuickSlot and React.createElement("TextLabel", {
-				Size = UDim2.fromScale(0.3, 0.3),
-				Position = UDim2.fromScale(0.05, 0.05),
+			-- Inner visual gap for the spacing effect
+			Visual = React.createElement("Frame", {
+				Size = UDim2.new(1, -SLOT_GUTTER_SIZE, 1, -SLOT_GUTTER_SIZE),
+				Position = UDim2.fromOffset(halfGutter, halfGutter),
 				BackgroundTransparency = 1,
-				Text = tostring(i),
-				TextColor3 = Color3.fromRGB(200, 200, 200),
-				TextSize = 14,
-				Font = Enum.Font.Bodoni,
-				ZIndex = (props.ZIndexOverride or 1) + 2,
+				BorderSizePixel = 0,
+				ClipsDescendants = true,
+				ZIndex = props.ZIndexOverride or 1,
+			}, {
+				-- Sharp Grid Border
+				Border = React.createElement("UIStroke", {
+					Color = SLOT_BORDER_COLOR,
+					Thickness = SLOT_BORDER_THICKNESS,
+					Transparency = SLOT_BORDER_TRANSPARENCY,
+				}),
+				-- Line 1
+				Line1 = React.createElement("Frame", {
+					Size = UDim2.new(DIAGONAL_LINE_LENGTH, 0, 0, DIAGONAL_LINE_THICKNESS),
+					Position = UDim2.fromScale(0.5, 0.5),
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					Rotation = DIAGONAL_MODE == "x" and 45 or 0,
+					BackgroundColor3 = DIAGONAL_COLOR,
+					BackgroundTransparency = DIAGONAL_TRANSPARENCY,
+					BorderSizePixel = 0,
+					ZIndex = props.ZIndexOverride or 1,
+				}),
+				-- Line 2
+				Line2 = React.createElement("Frame", {
+					Size = UDim2.new(DIAGONAL_LINE_LENGTH, 0, 0, DIAGONAL_LINE_THICKNESS),
+					Position = UDim2.fromScale(0.5, 0.5),
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					Rotation = DIAGONAL_MODE == "x" and -45 or 90,
+					BackgroundColor3 = DIAGONAL_COLOR,
+					BackgroundTransparency = DIAGONAL_TRANSPARENCY,
+					BorderSizePixel = 0,
+					ZIndex = props.ZIndexOverride or 1,
+				}),
 			}),
 		})
 	end
@@ -245,6 +263,7 @@ local function InventoryGrid(props: Props)
 						draggedItemId = item.Id,
 						dragOffset = offset,
 						mousePos = mousePos,
+						originalRotation = item.Rotation, -- Save rotation for revert
 					})
 				end
 			end,
