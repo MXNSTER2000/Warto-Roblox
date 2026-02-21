@@ -3,8 +3,8 @@ local Players = game:GetService("Players")
 local Packages = ReplicatedStorage.Packages
 local React = require(Packages.react)
 local UserInputService = game:GetService("UserInputService")
-local FlashlightController = require(script.Parent.Parent.controllers.FlashlightController)
-local CameraModeController = require(script.Parent.Parent.controllers.CameraModeController)
+local FlashlightController = require(script.Parent.Parent.Parent.controllers.FlashlightController)
+local CameraModeController = require(script.Parent.Parent.Parent.controllers.CameraModeController)
 
 -- Mobile Controls Layout
 local MobileControlsLayout = {

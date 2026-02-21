@@ -1,7 +1,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Packages = ReplicatedStorage.Packages
 local React = require(Packages.react)
-local MenuButton = require(script.Parent.MenuButton)
+local MenuButton = require(script.Parent.Parent.ui.MenuButton)
 
 local function EpisodeSelect(props)
 	-- Mock Episodes Data

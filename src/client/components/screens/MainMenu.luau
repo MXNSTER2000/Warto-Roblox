@@ -11,48 +11,8 @@ local LoadingScreen = require(script.Parent.LoadingScreen)
 local SplashScreen = require(script.Parent.SplashScreen)
 local HUD = require(script.Parent.HUD)
 local PauseMenu = require(script.Parent.PauseMenu)
-local MenuButton = require(script.Parent.MenuButton)
-
-local function MenuStyledText(props)
-	local textColor = props.TextColor3 or Color3.fromRGB(180, 180, 180)
-	local textTransparency = props.TextTransparency or 0
-	local textXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left
-	local shadowTransparency = props.ShadowTransparency or 0.5
-	local zIndex = props.ZIndex or 1
-	local anchorPoint = props.AnchorPoint or Vector2.new(0, 0)
-
-	return React.createElement("Frame", {
-		Size = props.Size,
-		Position = props.Position,
-		AnchorPoint = anchorPoint,
-		BackgroundTransparency = 1,
-		ZIndex = zIndex,
-	}, {
-		Shadow = React.createElement("TextLabel", {
-			Text = props.Text,
-			Size = UDim2.fromScale(1, 1),
-			Position = UDim2.fromOffset(2, 2),
-			BackgroundTransparency = 1,
-			TextColor3 = Color3.fromRGB(0, 0, 0),
-			TextTransparency = shadowTransparency,
-			TextScaled = true,
-			Font = Enum.Font.Bodoni,
-			TextXAlignment = textXAlignment,
-			ZIndex = zIndex,
-		}),
-		Main = React.createElement("TextLabel", {
-			Text = props.Text,
-			Size = UDim2.fromScale(1, 1),
-			BackgroundTransparency = 1,
-			TextColor3 = textColor,
-			TextTransparency = textTransparency,
-			TextScaled = true,
-			Font = Enum.Font.Bodoni,
-			TextXAlignment = textXAlignment,
-			ZIndex = zIndex + 1,
-		}),
-	})
-end
+local MenuButton = require(script.Parent.Parent.ui.MenuButton)
+local MenuStyledText = require(script.Parent.Parent.ui.MenuStyledText)
 
 local function MainMenu(props)
 	local localPlayer = Players.LocalPlayer

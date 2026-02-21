@@ -21,7 +21,7 @@ local Packages = ReplicatedStorage:WaitForChild("Packages")
 local React = require(Packages.react)
 local ReactRoblox = require(Packages["react-roblox"])
 
-local MainMenu = require(script.components.MainMenu)
+local MainMenu = require(script.components.screens.MainMenu)
 
 -- Clear old React root if exists (Hot Reloading support)
 local existingHandle = playerGui:FindFirstChild("ReactRoot")
@@ -50,5 +50,5 @@ root:render(React.createElement(MainMenu, {
 		if preloader then
 			preloader:Destroy()
 		end
-	end
+	end,
 }))
