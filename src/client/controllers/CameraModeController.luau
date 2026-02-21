@@ -46,8 +46,7 @@ local function applyMode(enabled: boolean)
 			})
 		tween:Play()
 
-		-- Ensure AutoRotate is enabled for RE style movement
-		humanoid.AutoRotate = true
+		-- AutoRotate is managed by MovementController (set to false for strafing)
 	end
 
 	local camera = Workspace.CurrentCamera
@@ -89,12 +88,12 @@ function CameraModeController.SetAiming(aiming: boolean)
 		-- FPS Aiming
 		return
 	end
-	
+
 	-- TPS Aiming
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local camera = Workspace.CurrentCamera
-	
+
 	if aiming then
 		-- 1. Capture current zoom distance
 		if camera then
@@ -103,38 +102,42 @@ function CameraModeController.SetAiming(aiming: boolean)
 		end
 
 		-- Smooth Zoom In: Force Max down to 4
-		local tweenZoom = TweenService:Create(player, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-			CameraMaxZoomDistance = 4,
-			CameraMinZoomDistance = 4
-		})
-		tweenZoom:Play()
-		
-		if humanoid then
-			local tweenOffset = TweenService:Create(humanoid, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-				CameraOffset = AIM_CAMERA_OFFSET
+		local tweenZoom =
+			TweenService:Create(player, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				CameraMaxZoomDistance = 4,
+				CameraMinZoomDistance = 4,
 			})
+		tweenZoom:Play()
+
+		if humanoid then
+			local tweenOffset =
+				TweenService:Create(humanoid, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+					CameraOffset = AIM_CAMERA_OFFSET,
+				})
 			tweenOffset:Play()
 		end
 	else
 		-- Smooth Release: Force Min UP to lastUserZoom to push camera out
-		local tweenPushOut = TweenService:Create(player, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-			CameraMinZoomDistance = lastUserZoom,
-			CameraMaxZoomDistance = lastUserZoom
-		})
+		local tweenPushOut =
+			TweenService:Create(player, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				CameraMinZoomDistance = lastUserZoom,
+				CameraMaxZoomDistance = lastUserZoom,
+			})
 		tweenPushOut:Play()
-		
+
 		-- Then unlock the zoom range after transition
 		task.delay(0.35, function()
-			if not isFirstPersonMode() then 
+			if not isFirstPersonMode() then
 				player.CameraMinZoomDistance = 4
 				player.CameraMaxZoomDistance = 8
 			end
 		end)
-		
+
 		if humanoid then
-			local tweenOffset = TweenService:Create(humanoid, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-				CameraOffset = RE_CAMERA_OFFSET
-			})
+			local tweenOffset =
+				TweenService:Create(humanoid, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+					CameraOffset = RE_CAMERA_OFFSET,
+				})
 			tweenOffset:Play()
 		end
 	end

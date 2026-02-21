@@ -1,10 +1,12 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
+local ContextActionService = game:GetService("ContextActionService")
 local Packages = ReplicatedStorage.Packages
 local React = require(Packages.react)
 local UserInputService = game:GetService("UserInputService")
 local FlashlightController = require(script.Parent.Parent.Parent.controllers.FlashlightController)
 local CameraModeController = require(script.Parent.Parent.Parent.controllers.CameraModeController)
+local InventoryScreen = require(script.Parent.Parent.ui.Inventory.InventoryScreen)
 
 -- Mobile Controls Layout
 local MobileControlsLayout = {
@@ -25,6 +27,11 @@ local MobileControlsLayout = {
 		Position = UDim2.fromScale(0.55, 0.08),
 		Size = UDim2.fromOffset(52, 52),
 	},
+
+	InventoryButton = {
+		Position = UDim2.fromScale(0.75, 0.35),
+		Size = UDim2.fromOffset(52, 52),
+	},
 }
 
 local function HUD()
@@ -36,6 +43,9 @@ local function HUD()
 	local battery = 0.85 -- 85%
 	local objective = "Find the fuse for the generator."
 	local showCrosshair = true
+
+	-- UI State
+	local isInventoryOpen, setIsInventoryOpen = React.useState(false)
 
 	-- Mobile Detection State
 	local isMobile, setIsMobile = React.useState(false)
@@ -54,6 +64,31 @@ local function HUD()
 
 		return function()
 			connection:Disconnect()
+		end
+	end, {})
+
+	-- PC Input Binding (I/O Sink & Inventory Toggle)
+	React.useEffect(function()
+		local function handleInput(actionName, inputState, _inputObject)
+			if actionName == "ToggleInventory" and inputState == Enum.UserInputState.Begin then
+				setIsInventoryOpen(function(prev)
+					return not prev
+				end)
+				return Enum.ContextActionResult.Sink
+			elseif actionName == "DisableZoom" then
+				return Enum.ContextActionResult.Sink
+			end
+			return Enum.ContextActionResult.Pass
+		end
+
+		-- Bind 'I' for Inventory (Sinks Zoom In)
+		ContextActionService:BindAction("ToggleInventory", handleInput, false, Enum.KeyCode.I)
+		-- Bind 'O' just to Sink Zoom Out
+		ContextActionService:BindAction("DisableZoom", handleInput, false, Enum.KeyCode.O)
+
+		return function()
+			ContextActionService:UnbindAction("ToggleInventory")
+			ContextActionService:UnbindAction("DisableZoom")
 		end
 	end, {})
 
@@ -115,6 +150,7 @@ local function HUD()
 			Position = isMobile and UDim2.fromScale(0.95, 0.08) or UDim2.fromScale(0.98, 0.04),
 			Size = isMobile and UDim2.fromScale(0.4, 0.1) or UDim2.fromScale(0.25, 0.08),
 			BackgroundTransparency = 1,
+			Visible = not isInventoryOpen,
 		}, {
 			Header = React.createElement("TextLabel", {
 				Text = "CURRENT OBJECTIVE",
@@ -143,6 +179,7 @@ local function HUD()
 			Position = isMobile and UDim2.fromScale(0.05, 0.05) or UDim2.fromScale(0.02, 0.92), -- Top-Left on Mobile (Clears Thumb), Bottom-Left on PC
 			Size = isMobile and UDim2.fromScale(0.25, 0.08) or UDim2.fromScale(0.15, 0.05),
 			BackgroundTransparency = 1,
+			Visible = not isInventoryOpen,
 		}, {
 			UIListLayout = React.createElement("UIListLayout", {
 				Padding = UDim.new(0, 4),
@@ -187,64 +224,112 @@ local function HUD()
 		}),
 
 		-- PC Only Tools Panel (Bottom Right)
-		ToolsPanel = not isMobile and React.createElement("Frame", {
-			Position = UDim2.fromScale(0.82, 0.86),
-			Size = UDim2.fromScale(0.16, 0.12),
+		ToolsPanel = (not isMobile and not isInventoryOpen) and React.createElement("Frame", {
+			Position = UDim2.fromScale(0.82, 0.80), -- Moved up slightly to fit more
+			Size = UDim2.fromScale(0.16, 0.18), -- Increased height
 			BackgroundTransparency = 1,
 		}, {
-			BatteryLabel = React.createElement("TextLabel", {
-				Text = "FLASHLIGHT",
-				Size = UDim2.fromScale(1, 0.2),
-				BackgroundTransparency = 1,
-				TextColor3 = Color3.fromRGB(150, 150, 150),
-				TextScaled = true,
-				Font = Enum.Font.Oswald,
-				TextXAlignment = Enum.TextXAlignment.Right,
+			UIListLayout = React.createElement("UIListLayout", {
+				Padding = UDim.new(0, 5),
+				SortOrder = Enum.SortOrder.LayoutOrder,
+				VerticalAlignment = Enum.VerticalAlignment.Bottom,
 			}),
 
-			BatteryBar = React.createElement("Frame", {
-				Size = UDim2.fromScale(0.45, 0.12),
-				Position = UDim2.fromScale(0.55, 0.22),
-				BackgroundColor3 = Color3.fromRGB(30, 30, 30),
-				BorderSizePixel = 1,
-				BorderColor3 = Color3.fromRGB(80, 80, 80),
+			-- Row 1: Flashlight
+			FlashlightRow = React.createElement("Frame", {
+				Size = UDim2.fromScale(1, 0.25),
+				BackgroundTransparency = 1,
+				LayoutOrder = 1,
 			}, {
-				Fill = React.createElement("Frame", {
-					Size = UDim2.fromScale(battery, 1),
-					BackgroundColor3 = Color3.fromRGB(255, 230, 150), -- Pale yellow light color
-					BorderSizePixel = 0,
+				Label = React.createElement("TextLabel", {
+					Text = "FLASHLIGHT",
+					Size = UDim2.fromScale(0.4, 1),
+					BackgroundTransparency = 1,
+					TextColor3 = Color3.fromRGB(150, 150, 150),
+					TextScaled = true,
+					Font = Enum.Font.Oswald,
+					TextXAlignment = Enum.TextXAlignment.Left,
+				}),
+				Bar = React.createElement("Frame", {
+					Size = UDim2.fromScale(0.5, 0.6),
+					Position = UDim2.fromScale(0.5, 0.2),
+					BackgroundColor3 = Color3.fromRGB(30, 30, 30),
+					BorderSizePixel = 1,
+					BorderColor3 = Color3.fromRGB(80, 80, 80),
+				}, {
+					Fill = React.createElement("Frame", {
+						Size = UDim2.fromScale(battery, 1),
+						BackgroundColor3 = Color3.fromRGB(255, 230, 150),
+						BorderSizePixel = 0,
+					}),
 				}),
 			}),
 
-			CameraLabel = React.createElement("TextLabel", {
-				Text = "CAMERA",
-				Size = UDim2.fromScale(1, 0.2),
-				Position = UDim2.fromScale(0, 0.44),
+			-- Row 2: Camera
+			CameraRow = React.createElement("Frame", {
+				Size = UDim2.fromScale(1, 0.25),
 				BackgroundTransparency = 1,
-				TextColor3 = Color3.fromRGB(150, 150, 150),
-				TextScaled = true,
-				Font = Enum.Font.Oswald,
-				TextXAlignment = Enum.TextXAlignment.Right,
+				LayoutOrder = 2,
+			}, {
+				Label = React.createElement("TextLabel", {
+					Text = "CAMERA",
+					Size = UDim2.fromScale(0.4, 1),
+					BackgroundTransparency = 1,
+					TextColor3 = Color3.fromRGB(150, 150, 150),
+					TextScaled = true,
+					Font = Enum.Font.Oswald,
+					TextXAlignment = Enum.TextXAlignment.Left,
+				}),
+				Button = React.createElement("TextButton", {
+					Text = isFirstPerson and "FIRST PERSON [V]" or "NORMAL [V]",
+					Size = UDim2.fromScale(0.5, 0.9),
+					Position = UDim2.fromScale(0.5, 0.05),
+					BackgroundColor3 = isFirstPerson and Color3.fromRGB(120, 20, 20) or Color3.fromRGB(25, 25, 25),
+					BorderColor3 = Color3.fromRGB(60, 60, 60),
+					TextColor3 = isFirstPerson and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(180, 180, 180),
+					TextScaled = true,
+					Font = Enum.Font.Bodoni,
+					AutoButtonColor = false,
+					[React.Event.Activated] = function()
+						toggleCameraMode()
+					end,
+				}),
 			}),
 
-			CameraToggle = React.createElement("TextButton", {
-				Text = string.format("%s  [V]", isFirstPerson and "FIRST PERSON" or "NORMAL"),
-				Size = UDim2.fromScale(0.75, 0.22),
-				Position = UDim2.fromScale(0.25, 0.72),
-				BackgroundColor3 = isFirstPerson and Color3.fromRGB(120, 20, 20) or Color3.fromRGB(25, 25, 25),
-				BorderColor3 = Color3.fromRGB(60, 60, 60),
-				TextColor3 = isFirstPerson and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(180, 180, 180),
-				TextScaled = true,
-				Font = Enum.Font.Bodoni,
-				AutoButtonColor = false,
-				[React.Event.Activated] = function()
-					toggleCameraMode()
-				end,
+			-- Row 3: Inventory
+			InventoryRow = React.createElement("Frame", {
+				Size = UDim2.fromScale(1, 0.25),
+				BackgroundTransparency = 1,
+				LayoutOrder = 3,
+			}, {
+				Label = React.createElement("TextLabel", {
+					Text = "BAG",
+					Size = UDim2.fromScale(0.4, 1),
+					BackgroundTransparency = 1,
+					TextColor3 = Color3.fromRGB(150, 150, 150),
+					TextScaled = true,
+					Font = Enum.Font.Oswald,
+					TextXAlignment = Enum.TextXAlignment.Left,
+				}),
+				Button = React.createElement("TextButton", {
+					Text = "OPEN [I]",
+					Size = UDim2.fromScale(0.5, 0.9),
+					Position = UDim2.fromScale(0.5, 0.05),
+					BackgroundColor3 = Color3.fromRGB(25, 25, 25),
+					BorderColor3 = Color3.fromRGB(60, 60, 60),
+					TextColor3 = Color3.fromRGB(180, 180, 180),
+					TextScaled = true,
+					Font = Enum.Font.Bodoni,
+					AutoButtonColor = false,
+					[React.Event.Activated] = function()
+						setIsInventoryOpen(true)
+					end,
+				}),
 			}),
 		}),
 
 		-- Mobile Controls Container (Right Side / MOBA Style)
-		MobileControls = isMobile and React.createElement("Frame", {
+		MobileControls = (isMobile and not isInventoryOpen) and React.createElement("Frame", {
 			Size = UDim2.fromScale(1, 1),
 			BackgroundTransparency = 1,
 		}, {
@@ -345,11 +430,33 @@ local function HUD()
 					}),
 					UICorner = React.createElement("UICorner", { CornerRadius = UDim.new(1, 0) }),
 				}),
+
+				InventoryBtn = React.createElement("TextButton", {
+					Text = "🎒",
+					Size = MobileControlsLayout.InventoryButton.Size,
+					Position = MobileControlsLayout.InventoryButton.Position,
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+					BackgroundTransparency = 0.5,
+					TextColor3 = Color3.fromRGB(255, 255, 255),
+					TextSize = 24,
+					Font = Enum.Font.GothamBold,
+					[React.Event.Activated] = function()
+						setIsInventoryOpen(true)
+					end,
+				}, {
+					UIStroke = React.createElement("UIStroke", {
+						Color = Color3.fromRGB(200, 200, 200),
+						Transparency = 0.35,
+						Thickness = 2,
+					}),
+					UICorner = React.createElement("UICorner", { CornerRadius = UDim.new(1, 0) }),
+				}),
 			}),
 		}),
 
 		-- Crosshair
-		Crosshair = showCrosshair and React.createElement("Frame", {
+		Crosshair = (showCrosshair and not isInventoryOpen) and React.createElement("Frame", {
 			Size = UDim2.fromOffset(4, 4),
 			Position = UDim2.fromScale(0.5, 0.5),
 			AnchorPoint = Vector2.new(0.5, 0.5),
@@ -361,7 +468,7 @@ local function HUD()
 		}),
 
 		-- PC Interaction Prompt (PC Only)
-		InteractionPrompt = not isMobile and React.createElement("Frame", {
+		InteractionPrompt = (not isMobile and not isInventoryOpen) and React.createElement("Frame", {
 			Size = UDim2.fromScale(0.3, 0.05),
 			Position = UDim2.fromScale(0.5, 0.65),
 			AnchorPoint = Vector2.new(0.5, 0),
@@ -377,6 +484,13 @@ local function HUD()
 				Font = Enum.Font.Gotham,
 				TextStrokeTransparency = 0.5,
 			}),
+		}),
+
+		-- Inventory Overlay
+		Inventory = isInventoryOpen and React.createElement(InventoryScreen, {
+			onClose = function()
+				setIsInventoryOpen(false)
+			end,
 		}),
 	})
 end

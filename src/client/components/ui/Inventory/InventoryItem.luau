@@ -14,12 +14,14 @@ local BG_TRANSPARENCY_SELECTED = 0.25 -- Background transparency when selected
 local BG_COLOR_NORMAL = Color3.fromRGB(120, 125, 120) -- Base gray (UIGradient multiplies this, so keep it bright!)
 local BG_COLOR_SELECTED = Color3.fromRGB(220, 220, 220) -- Light highlight when selected
 local BORDER_COLOR_NORMAL = Color3.fromRGB(150, 150, 150) -- Grey border unselected
-local BORDER_COLOR_SELECTED = Color3.fromRGB(255, 255, 255) -- White border selected
+local BORDER_COLOR_SELECTED = Color3.fromRGB(200, 0, 0) -- White border selected
 local BORDER_TRANSPARENCY_NORMAL = 0.3 -- Border opacity when unselected
 local BORDER_TRANSPARENCY_SELECTED = 0 -- Border fully visible when selected
-local GHOST_BG_TRANSPARENCY = 0.6
-local GHOST_IMAGE_TRANSPARENCY = 0.5
-local GHOST_BORDER_TRANSPARENCY = 0.2
+local GHOST_BG_TRANSPARENCY = 0.1
+local GHOST_BG_COLOR_VALID = Color3.fromRGB(200, 200, 200) -- White/Silver when valid
+local GHOST_BG_COLOR_INVALID = Color3.fromRGB(180, 20, 20) -- Deep Red when invalid
+local GHOST_IMAGE_TRANSPARENCY = 1
+local GHOST_BORDER_TRANSPARENCY = 1
 
 -- Skeuomorphic Inset Edge Shadows (center-outward hollow look)
 local EDGE_SHADOW_SIZE = 6 -- Pixel thickness of each edge shadow
@@ -70,9 +72,9 @@ local function InventoryItem(props: Props)
 
 	if isGhost then
 		if props.IsValidPlacement == false then
-			bgColor = Color3.fromRGB(180, 20, 20) -- Deep Red
+			bgColor = GHOST_BG_COLOR_INVALID
 		else
-			bgColor = Color3.fromRGB(200, 200, 200) -- White/Silver
+			bgColor = GHOST_BG_COLOR_VALID
 		end
 		bgTransparency = GHOST_BG_TRANSPARENCY
 		borderColor = bgColor

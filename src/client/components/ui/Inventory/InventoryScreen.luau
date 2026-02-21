@@ -112,6 +112,7 @@ local function InventoryScreen(_props: Props)
 	})
 
 	local selectedItem, setSelectedItem = React.useState(nil :: InventoryTypes.InventoryItem?)
+	local activeTab, setActiveTab = React.useState("INVENTORY") -- "INVENTORY" | "MAP" | "FILES"
 
 	local handleSelectItem = function(itemId: string)
 		local item = nil
@@ -256,7 +257,7 @@ local function InventoryScreen(_props: Props)
 				ZIndex = 2,
 			}),
 
-			-- Inner Content vertically centered
+			-- Inner Content — top-aligned so tabs don't shift between tab switches
 			CenterContent = React.createElement("Frame", {
 				Size = UDim2.fromScale(1, 1),
 				Position = UDim2.fromScale(0, 0),
@@ -264,12 +265,13 @@ local function InventoryScreen(_props: Props)
 			}, {
 				UIListLayout = React.createElement("UIListLayout", {
 					FillDirection = Enum.FillDirection.Vertical,
-					VerticalAlignment = Enum.VerticalAlignment.Center,
+					VerticalAlignment = Enum.VerticalAlignment.Top,
 					HorizontalAlignment = Enum.HorizontalAlignment.Center,
 					SortOrder = Enum.SortOrder.LayoutOrder,
 				}),
 
 				Padding = React.createElement("UIPadding", {
+					PaddingTop = UDim.new(0, 40),
 					PaddingLeft = UDim.new(0, 40),
 					PaddingRight = UDim.new(0, 40),
 				}),
@@ -287,45 +289,73 @@ local function InventoryScreen(_props: Props)
 						SortOrder = Enum.SortOrder.LayoutOrder,
 					}),
 
-					TabInventory = React.createElement("TextLabel", {
+					TabInventory = React.createElement("TextButton", {
 						Text = "INVENTORY",
-						TextColor3 = Color3.fromRGB(255, 255, 255),
+						TextColor3 = activeTab == "INVENTORY" and Color3.fromRGB(255, 255, 255)
+							or Color3.fromRGB(120, 120, 120),
 						TextSize = 20,
 						Font = Enum.Font.Bodoni,
 						BackgroundTransparency = 1,
 						LayoutOrder = 1,
 						Size = UDim2.fromOffset(120, 50),
 						ZIndex = 2,
+						[React.Event.MouseButton1Click] = function()
+							setActiveTab("INVENTORY")
+						end,
 					}, {
-						Indicator = React.createElement("Frame", {
+						Indicator = activeTab == "INVENTORY" and React.createElement("Frame", {
 							Size = UDim2.fromScale(1, 0.05),
 							Position = UDim2.fromScale(0, 1),
 							BackgroundColor3 = Color3.fromRGB(180, 20, 20),
 							BorderSizePixel = 0,
 							ZIndex = 2,
-						}),
+						}) or nil,
 					}),
 
-					TabMap = React.createElement("TextLabel", {
+					TabMap = React.createElement("TextButton", {
 						Text = "MAP",
-						TextColor3 = Color3.fromRGB(120, 120, 120),
+						TextColor3 = activeTab == "MAP" and Color3.fromRGB(255, 255, 255)
+							or Color3.fromRGB(120, 120, 120),
 						TextSize = 20,
 						Font = Enum.Font.Bodoni,
 						BackgroundTransparency = 1,
 						LayoutOrder = 2,
 						Size = UDim2.fromOffset(80, 50),
 						ZIndex = 2,
+						[React.Event.MouseButton1Click] = function()
+							setActiveTab("MAP")
+						end,
+					}, {
+						Indicator = activeTab == "MAP" and React.createElement("Frame", {
+							Size = UDim2.fromScale(1, 0.05),
+							Position = UDim2.fromScale(0, 1),
+							BackgroundColor3 = Color3.fromRGB(180, 20, 20),
+							BorderSizePixel = 0,
+							ZIndex = 2,
+						}) or nil,
 					}),
 
-					TabFiles = React.createElement("TextLabel", {
+					TabFiles = React.createElement("TextButton", {
 						Text = "FILES",
-						TextColor3 = Color3.fromRGB(120, 120, 120),
+						TextColor3 = activeTab == "FILES" and Color3.fromRGB(255, 255, 255)
+							or Color3.fromRGB(120, 120, 120),
 						TextSize = 20,
 						Font = Enum.Font.Bodoni,
 						BackgroundTransparency = 1,
 						LayoutOrder = 3,
 						Size = UDim2.fromOffset(80, 50),
 						ZIndex = 2,
+						[React.Event.MouseButton1Click] = function()
+							setActiveTab("FILES")
+						end,
+					}, {
+						Indicator = activeTab == "FILES" and React.createElement("Frame", {
+							Size = UDim2.fromScale(1, 0.05),
+							Position = UDim2.fromScale(0, 1),
+							BackgroundColor3 = Color3.fromRGB(180, 20, 20),
+							BorderSizePixel = 0,
+							ZIndex = 2,
+						}) or nil,
 					}),
 				}),
 
@@ -334,91 +364,96 @@ local function InventoryScreen(_props: Props)
 					{ Size = UDim2.new(1, 0, 0, 15), BackgroundTransparency = 1, LayoutOrder = 2 }
 				),
 
-				-- Grid Wrapper
-				GridWrapper = React.createElement("Frame", {
-					Size = UDim2.fromOffset(400, 320),
-					BackgroundTransparency = 1,
-					LayoutOrder = 3,
-				}, {
-					Grid = React.createElement(InventoryGrid, {
-						Items = items,
-						GridConfig = gridConfig,
-						ZIndexOverride = 2,
-						OnSelectItem = handleSelectItem,
-						OnRotateItem = handleRotateItem,
-						CheckCollision = function(targetItem, targetX, targetY)
-							return checkCollision(targetItem, targetX, targetY, targetItem.Rotation, items)
-						end,
-						OnMoveItem = function(itemId, newX, newY, originalRotation)
-							setItems(function(prevItems)
-								local itemToMove
-								for _, item in ipairs(prevItems) do
-									if item.Id == itemId then
-										itemToMove = item
-										break
-									end
-								end
-
-								if not itemToMove then
-									return prevItems
-								end
-
-								if not checkCollision(itemToMove, newX, newY, itemToMove.Rotation, prevItems) then
-									-- Valid placement: update position, keep current rotation
-									local newItems = {}
-									for _, item in ipairs(prevItems) do
-										if item.Id == itemId then
-											local newItem = table.clone(item)
-											newItem.Position = { X = newX, Y = newY }
-											table.insert(newItems, newItem)
-										else
-											table.insert(newItems, item)
-										end
-									end
-									return newItems
-								else
-									-- Failed placement: revert BOTH position and rotation
-									if originalRotation ~= nil and originalRotation ~= itemToMove.Rotation then
-										local newItems = {}
+				-- ═══════════ TAB CONTENT ═══════════
+				-- INVENTORY TAB
+				GridWrapper = activeTab == "INVENTORY"
+						and React.createElement("Frame", {
+							Size = UDim2.fromOffset(400, 320),
+							BackgroundTransparency = 1,
+							LayoutOrder = 3,
+						}, {
+							Grid = React.createElement(InventoryGrid, {
+								Items = items,
+								GridConfig = gridConfig,
+								ZIndexOverride = 2,
+								OnSelectItem = handleSelectItem,
+								OnRotateItem = handleRotateItem,
+								CheckCollision = function(targetItem, targetX, targetY)
+									return checkCollision(targetItem, targetX, targetY, targetItem.Rotation, items)
+								end,
+								OnMoveItem = function(itemId, newX, newY, originalRotation)
+									setItems(function(prevItems)
+										local itemToMove
 										for _, item in ipairs(prevItems) do
 											if item.Id == itemId then
-												local newItem = table.clone(item)
-												newItem.Rotation = originalRotation
-												table.insert(newItems, newItem)
-											else
-												table.insert(newItems, item)
+												itemToMove = item
+												break
 											end
 										end
-										return newItems
-									end
-									return prevItems
-								end
-							end)
-						end,
-					}),
-				}),
 
-				Spacer2 = React.createElement(
+										if not itemToMove then
+											return prevItems
+										end
+
+										if
+											not checkCollision(itemToMove, newX, newY, itemToMove.Rotation, prevItems)
+										then
+											-- Valid placement: update position, keep current rotation
+											local newItems = {}
+											for _, item in ipairs(prevItems) do
+												if item.Id == itemId then
+													local newItem = table.clone(item)
+													newItem.Position = { X = newX, Y = newY }
+													table.insert(newItems, newItem)
+												else
+													table.insert(newItems, item)
+												end
+											end
+											return newItems
+										else
+											-- Failed placement: revert BOTH position and rotation
+											if originalRotation ~= nil and originalRotation ~= itemToMove.Rotation then
+												local newItems = {}
+												for _, item in ipairs(prevItems) do
+													if item.Id == itemId then
+														local newItem = table.clone(item)
+														newItem.Rotation = originalRotation
+														table.insert(newItems, newItem)
+													else
+														table.insert(newItems, item)
+													end
+												end
+												return newItems
+											end
+											return prevItems
+										end
+									end)
+								end,
+							}),
+						})
+					or nil,
+
+				-- Inventory Info (only when INVENTORY tab is active)
+				Spacer2 = activeTab == "INVENTORY" and React.createElement(
 					"Frame",
 					{ Size = UDim2.new(1, 0, 0, 15), BackgroundTransparency = 1, LayoutOrder = 4 }
-				),
+				) or nil,
 
-				HorizontalDivider = React.createElement("Frame", {
+				HorizontalDivider = activeTab == "INVENTORY" and React.createElement("Frame", {
 					Size = UDim2.new(1, 0, 0, 1),
 					BackgroundColor3 = Color3.fromRGB(200, 200, 200),
 					BackgroundTransparency = 0.7,
 					BorderSizePixel = 0,
 					LayoutOrder = 5,
 					ZIndex = 2,
-				}),
+				}) or nil,
 
-				Spacer3 = React.createElement(
+				Spacer3 = activeTab == "INVENTORY" and React.createElement(
 					"Frame",
 					{ Size = UDim2.new(1, 0, 0, 10), BackgroundTransparency = 1, LayoutOrder = 6 }
-				),
+				) or nil,
 
-				-- Info Area
-				InfoArea = React.createElement("Frame", {
+				InfoArea = activeTab == "INVENTORY" and React.createElement("Frame", {
 					Size = UDim2.new(1, 0, 0, 120),
 					BackgroundTransparency = 1,
 					LayoutOrder = 7,
@@ -454,39 +489,38 @@ local function InventoryScreen(_props: Props)
 						LayoutOrder = 2,
 						ZIndex = 2,
 					}),
-				}),
+				}) or nil,
 
-				HorizontalDivider2 = React.createElement("Frame", {
+				HorizontalDivider2 = activeTab == "INVENTORY" and React.createElement("Frame", {
 					Size = UDim2.new(1, 0, 0, 1),
 					BackgroundColor3 = Color3.fromRGB(200, 200, 200),
 					BackgroundTransparency = 0.7,
 					BorderSizePixel = 0,
 					LayoutOrder = 8,
 					ZIndex = 2,
-				}),
+				}) or nil,
 
-				Spacer4 = React.createElement(
+				Spacer4 = activeTab == "INVENTORY" and React.createElement(
 					"Frame",
 					{ Size = UDim2.new(1, 0, 0, 10), BackgroundTransparency = 1, LayoutOrder = 9 }
-				),
+				) or nil,
 
-				-- Actions
-				Actions = React.createElement("Frame", {
-					Size = UDim2.new(1, 0, 0, 35), -- Make height tall enough for natural font rendering
+				Actions = activeTab == "INVENTORY" and React.createElement("Frame", {
+					Size = UDim2.new(1, 0, 0, 35),
 					BackgroundTransparency = 1,
 					LayoutOrder = 10,
 					ZIndex = 2,
 				}, {
 					UIListLayout = React.createElement("UIListLayout", {
 						FillDirection = Enum.FillDirection.Horizontal,
-						Padding = UDim.new(0, 50), -- More spacious
+						Padding = UDim.new(0, 50),
 						SortOrder = Enum.SortOrder.LayoutOrder,
 						VerticalAlignment = Enum.VerticalAlignment.Center,
 					}),
 
 					UseBtn = selectedItem and React.createElement(MenuButton, {
 						Text = "USE",
-						Size = UDim2.fromOffset(80, 35), -- Absolute explicit sizing matches Menu items
+						Size = UDim2.fromOffset(80, 35),
 						LayoutOrder = 1,
 						ZIndex = 2,
 						OnClick = function()
@@ -496,14 +530,208 @@ local function InventoryScreen(_props: Props)
 
 					DiscardBtn = selectedItem and React.createElement(MenuButton, {
 						Text = "DISCARD",
-						Size = UDim2.fromOffset(130, 35), -- Absolute explicit sizing
+						Size = UDim2.fromOffset(130, 35),
 						LayoutOrder = 2,
 						ZIndex = 2,
 						OnClick = function()
 							print("Discard", selectedItem.Name)
 						end,
 					}),
-				}),
+
+					InspectBtn = selectedItem and React.createElement(MenuButton, {
+						Text = "INSPECT",
+						Size = UDim2.fromOffset(130, 35),
+						LayoutOrder = 3,
+						ZIndex = 2,
+						OnClick = function()
+							print("Inspect", selectedItem.Name)
+						end,
+					}),
+				}) or nil,
+
+				-- ═══════════ MAP TAB ═══════════
+				MapContent = activeTab == "MAP"
+						and React.createElement("Frame", {
+							Size = UDim2.new(1, 0, 0, 400),
+							BackgroundTransparency = 1,
+							LayoutOrder = 3,
+						}, {
+							-- Map border frame
+							MapFrame = React.createElement("Frame", {
+								Size = UDim2.fromScale(1, 1),
+								BackgroundColor3 = Color3.fromRGB(20, 22, 18),
+								BackgroundTransparency = 0.3,
+								BorderSizePixel = 0,
+								ZIndex = 2,
+							}, {
+								Border = React.createElement("UIStroke", {
+									Color = Color3.fromRGB(100, 100, 100),
+									Thickness = 1,
+									Transparency = 0.5,
+								}),
+								-- Floor label
+								FloorLabel = React.createElement("TextLabel", {
+									Text = "1F — MAIN HALL",
+									TextColor3 = Color3.fromRGB(200, 200, 200),
+									TextSize = 14,
+									Font = Enum.Font.Bodoni,
+									TextXAlignment = Enum.TextXAlignment.Left,
+									Size = UDim2.new(1, -20, 0, 25),
+									Position = UDim2.fromOffset(10, 5),
+									BackgroundTransparency = 1,
+									ZIndex = 3,
+								}),
+								-- Placeholder center text
+								Placeholder = React.createElement("TextLabel", {
+									Text = "[ MAP DATA UNAVAILABLE ]",
+									TextColor3 = Color3.fromRGB(80, 80, 80),
+									TextSize = 18,
+									Font = Enum.Font.Bodoni,
+									Size = UDim2.fromScale(1, 1),
+									BackgroundTransparency = 1,
+									ZIndex = 3,
+								}),
+								-- Crosshair vertical
+								CrossV = React.createElement("Frame", {
+									Size = UDim2.fromOffset(1, 30),
+									Position = UDim2.fromScale(0.5, 0.5),
+									AnchorPoint = Vector2.new(0.5, 0.5),
+									BackgroundColor3 = Color3.fromRGB(180, 20, 20),
+									BackgroundTransparency = 0.5,
+									BorderSizePixel = 0,
+									ZIndex = 3,
+								}),
+								-- Crosshair horizontal
+								CrossH = React.createElement("Frame", {
+									Size = UDim2.fromOffset(30, 1),
+									Position = UDim2.fromScale(0.5, 0.5),
+									AnchorPoint = Vector2.new(0.5, 0.5),
+									BackgroundColor3 = Color3.fromRGB(180, 20, 20),
+									BackgroundTransparency = 0.5,
+									BorderSizePixel = 0,
+									ZIndex = 3,
+								}),
+								-- Legend
+								Legend = React.createElement("TextLabel", {
+									Text = "● You are here",
+									TextColor3 = Color3.fromRGB(180, 20, 20),
+									TextSize = 12,
+									Font = Enum.Font.Gotham,
+									TextXAlignment = Enum.TextXAlignment.Left,
+									Size = UDim2.fromOffset(120, 20),
+									Position = UDim2.new(0, 10, 1, -25),
+									BackgroundTransparency = 1,
+									ZIndex = 3,
+								}),
+							}),
+						})
+					or nil,
+
+				-- ═══════════ FILES TAB ═══════════
+				FilesContent = activeTab == "FILES"
+						and React.createElement("ScrollingFrame", {
+							Size = UDim2.new(1, 0, 0, 400),
+							BackgroundTransparency = 1,
+							BorderSizePixel = 0,
+							CanvasSize = UDim2.fromOffset(0, 500),
+							ScrollBarThickness = 3,
+							ScrollBarImageColor3 = Color3.fromRGB(150, 150, 150),
+							LayoutOrder = 3,
+							ZIndex = 2,
+						}, {
+							UIListLayout = React.createElement("UIListLayout", {
+								FillDirection = Enum.FillDirection.Vertical,
+								Padding = UDim.new(0, 5),
+								SortOrder = Enum.SortOrder.LayoutOrder,
+							}),
+
+							-- File entries (placeholder)
+							File1 = React.createElement("TextButton", {
+								Text = "  Mia's Letter",
+								TextColor3 = Color3.fromRGB(200, 200, 200),
+								TextSize = 16,
+								Font = Enum.Font.Bodoni,
+								TextXAlignment = Enum.TextXAlignment.Left,
+								Size = UDim2.new(1, 0, 0, 40),
+								BackgroundColor3 = Color3.fromRGB(40, 42, 38),
+								BackgroundTransparency = 0.5,
+								BorderSizePixel = 0,
+								LayoutOrder = 1,
+								AutoButtonColor = false,
+								ZIndex = 2,
+							}, {
+								Border = React.createElement("UIStroke", {
+									Color = Color3.fromRGB(80, 80, 80),
+									Thickness = 1,
+									Transparency = 0.6,
+								}),
+								Tag = React.createElement("TextLabel", {
+									Text = "NEW",
+									TextColor3 = Color3.fromRGB(180, 20, 20),
+									TextSize = 11,
+									Font = Enum.Font.GothamBold,
+									Size = UDim2.fromOffset(35, 20),
+									Position = UDim2.new(1, -45, 0.5, 0),
+									AnchorPoint = Vector2.new(0, 0.5),
+									BackgroundTransparency = 1,
+									ZIndex = 3,
+								}),
+							}),
+
+							File2 = React.createElement("TextButton", {
+								Text = "  Newspaper Clipping",
+								TextColor3 = Color3.fromRGB(160, 160, 160),
+								TextSize = 16,
+								Font = Enum.Font.Bodoni,
+								TextXAlignment = Enum.TextXAlignment.Left,
+								Size = UDim2.new(1, 0, 0, 40),
+								BackgroundColor3 = Color3.fromRGB(40, 42, 38),
+								BackgroundTransparency = 0.7,
+								BorderSizePixel = 0,
+								LayoutOrder = 2,
+								AutoButtonColor = false,
+								ZIndex = 2,
+							}, {
+								Border = React.createElement("UIStroke", {
+									Color = Color3.fromRGB(80, 80, 80),
+									Thickness = 1,
+									Transparency = 0.6,
+								}),
+							}),
+
+							File3 = React.createElement("TextButton", {
+								Text = "  Doctor's Note",
+								TextColor3 = Color3.fromRGB(160, 160, 160),
+								TextSize = 16,
+								Font = Enum.Font.Bodoni,
+								TextXAlignment = Enum.TextXAlignment.Left,
+								Size = UDim2.new(1, 0, 0, 40),
+								BackgroundColor3 = Color3.fromRGB(40, 42, 38),
+								BackgroundTransparency = 0.7,
+								BorderSizePixel = 0,
+								LayoutOrder = 3,
+								AutoButtonColor = false,
+								ZIndex = 2,
+							}, {
+								Border = React.createElement("UIStroke", {
+									Color = Color3.fromRGB(80, 80, 80),
+									Thickness = 1,
+									Transparency = 0.6,
+								}),
+							}),
+
+							NoFilesHint = React.createElement("TextLabel", {
+								Text = "Collect documents to learn more about the story.",
+								TextColor3 = Color3.fromRGB(80, 80, 80),
+								TextSize = 14,
+								Font = Enum.Font.Bodoni,
+								Size = UDim2.new(1, 0, 0, 40),
+								BackgroundTransparency = 1,
+								LayoutOrder = 100,
+								ZIndex = 2,
+							}),
+						})
+					or nil,
 			}),
 		}),
 
