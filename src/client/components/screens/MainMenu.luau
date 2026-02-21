@@ -11,6 +11,7 @@ local LoadingScreen = require(script.Parent.LoadingScreen)
 local SplashScreen = require(script.Parent.SplashScreen)
 local HUD = require(script.Parent.HUD)
 local PauseMenu = require(script.Parent.PauseMenu)
+local InventoryScreen = require(script.Parent.Parent.ui.Inventory.InventoryScreen)
 local MenuButton = require(script.Parent.Parent.ui.MenuButton)
 local MenuStyledText = require(script.Parent.Parent.ui.MenuStyledText)
 
@@ -19,7 +20,7 @@ local function MainMenu(props)
 	local currentPage, setCurrentPage = React.useState("Splash")
 	local isPlaying, setIsPlaying = React.useState(false)
 	local isLoading, setIsLoading = React.useState(false) -- Loading State
-	local inGamePage, setInGamePage = React.useState("None") -- "None", "Paused", "Settings"
+	local inGamePage, setInGamePage = React.useState("None") -- "None", "Paused", "Settings", "Inventory"
 	local selectedEpisode, setSelectedEpisode = React.useState("EPISODE 1: THE ARRIVAL")
 	local isFirstPerson, setIsFirstPerson = React.useState(localPlayer.CameraMode == Enum.CameraMode.LockFirstPerson)
 
@@ -30,14 +31,15 @@ local function MainMenu(props)
 		end
 	end, {})
 
-	-- Handle Input for Pausing
+	-- Handle Input for Pausing and Inventory
 	React.useEffect(function()
 		if not isPlaying then
 			return
 		end
 
 		local connection = UserInputService.InputBegan:Connect(function(input, gameProcessed)
-			if gameProcessed then
+			-- Allow I and Tab even if game processed (to override core controls like Zoom/PlayerList)
+			if gameProcessed and input.KeyCode ~= Enum.KeyCode.I and input.KeyCode ~= Enum.KeyCode.Tab then
 				return
 			end
 
@@ -46,6 +48,15 @@ local function MainMenu(props)
 					if prev == "None" then
 						return "Paused"
 					elseif prev == "Paused" then
+						return "None"
+					end
+					return prev
+				end)
+			elseif input.KeyCode == Enum.KeyCode.Tab or input.KeyCode == Enum.KeyCode.I then
+				setInGamePage(function(prev)
+					if prev == "None" then
+						return "Inventory"
+					elseif prev == "Inventory" then
 						return "None"
 					end
 					return prev
@@ -125,6 +136,12 @@ local function MainMenu(props)
 			Settings = (inGamePage == "Settings") and React.createElement(Settings, {
 				onClose = function()
 					setInGamePage("Paused")
+				end,
+			}),
+
+			InventoryScreen = (inGamePage == "Inventory") and React.createElement(InventoryScreen, {
+				onClose = function()
+					setInGamePage("None")
 				end,
 			}),
 		})
