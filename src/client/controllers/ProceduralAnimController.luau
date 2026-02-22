@@ -30,9 +30,9 @@ local lastDebugTime = 0
 -- ═══════════════════════════════════════════════════════════════════════════
 
 local SPEED_DEAD_ZONE = 0.3
-local STEP_HZ_MIN = 1.0
-local STEP_HZ_MAX = 2.6
-local BLEND_SPEED = 6
+local STEP_HZ_MIN = 1
+local STEP_HZ_MAX = 1.2
+local BLEND_SPEED = 5
 local LEAN_SMOOTH = 10
 
 -- Hip / Root (subtle bob + sway)

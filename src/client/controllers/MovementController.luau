@@ -11,10 +11,10 @@ local player = Players.LocalPlayer
 local BASE_SPEED = 8
 local STRAFE_SPEED_MULT = 0.75
 local BACKSTEP_SPEED_MULT = 0.6
-local SPRINT_SPEED_MULT = 1.55
+local SPRINT_SPEED_MULT = 1.6
 
 local currentSpeedMultiplier = 1
-local SPEED_SMOOTHING = 1.8 -- How fast the speed blends (lower = more gradual)
+local SPEED_SMOOTHING = 2
 
 -- Sprint Configuration
 local TIME_TO_SPRINT = 2.2
