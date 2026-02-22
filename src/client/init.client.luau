@@ -45,6 +45,9 @@ ViewmodelController.Start()
 local MovementController = require(script.controllers.MovementController)
 MovementController.Start()
 
+local ProceduralAnimController = require(script.controllers.ProceduralAnimController)
+ProceduralAnimController.Start()
+
 local root = ReactRoblox.createRoot(handle)
 
 root:render(React.createElement(MainMenu, {

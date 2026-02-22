@@ -17,21 +17,6 @@ local MobileControlsLayout = {
 		Position = UDim2.fromScale(0.3, 0.4),
 		Size = UDim2.fromOffset(60, 60),
 	},
-
-	FlashlightButton = {
-		Position = UDim2.fromScale(0.1, 0.7),
-		Size = UDim2.fromOffset(60, 60),
-	},
-
-	CameraButton = {
-		Position = UDim2.fromScale(0.55, 0.08),
-		Size = UDim2.fromOffset(52, 52),
-	},
-
-	InventoryButton = {
-		Position = UDim2.fromScale(0.75, 0.35),
-		Size = UDim2.fromOffset(52, 52),
-	},
 }
 
 local function HUD()
@@ -112,30 +97,22 @@ local function HUD()
 			Visible = health < 1,
 			ZIndex = 0,
 		}, {
-			-- Vignette Image (Simulated with Gradient for now, better with ImageLabel)
 			VignetteImage = React.createElement("ImageLabel", {
 				Size = UDim2.fromScale(1, 1),
 				BackgroundTransparency = 1,
-				Image = "rbxassetid://0", -- Placeholder for actual vignette texture
+				Image = "rbxassetid://0",
 				ImageColor3 = Color3.fromRGB(255, 0, 0),
-				ImageTransparency = 0.5 + (health * 0.5), -- Fades out as health increases
+				ImageTransparency = 0.5 + (health * 0.5),
 			}, {
-				-- Fallback Gradient if image fails or is empty
 				UIGradient = React.createElement("UIGradient", {
 					Transparency = NumberSequence.new({
 						NumberSequenceKeypoint.new(0, 1),
-						NumberSequenceKeypoint.new(0.2, 0.5), -- Dark corners
-						NumberSequenceKeypoint.new(1, 0), -- Clear center? Inverted...
-						-- Actually vignette needs dark corners.
-						-- Gradient on ImageColor3 affects visibility.
-						-- Let's stick to a Frame with a hole punch if possible, but UIGradient is easier.
-						-- Radial gradient: Center (1 transparency) -> Edges (0 transparency)
+						NumberSequenceKeypoint.new(0.2, 0.5),
+						NumberSequenceKeypoint.new(1, 0),
 					}),
-					Rotation = 90, -- Rotate to try and cover corners better if linear
+					Rotation = 90,
 				}),
 			}),
-
-			-- Red Pulse Overlay
 			Pulse = React.createElement("Frame", {
 				Size = UDim2.fromScale(1, 1),
 				BackgroundColor3 = Color3.fromRGB(150, 0, 0),
@@ -144,19 +121,78 @@ local function HUD()
 			}),
 		}),
 
-		-- Objective UI (Top Right - Scaled for Mobile)
+		-- Compass Strip (Top Center - PUBG Style)
+		Compass = React.createElement("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.fromScale(0.5, 0.02),
+			Size = UDim2.fromOffset(400, 25),
+			BackgroundTransparency = 1,
+			Visible = not isInventoryOpen,
+		}, {
+			Background = React.createElement("Frame", {
+				Size = UDim2.fromScale(1, 1),
+				BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+				BackgroundTransparency = 0.5,
+				BorderSizePixel = 0,
+			}, {
+				Gradient = React.createElement("UIGradient", {
+					Transparency = NumberSequence.new({
+						NumberSequenceKeypoint.new(0, 1),
+						NumberSequenceKeypoint.new(0.1, 0),
+						NumberSequenceKeypoint.new(0.9, 0),
+						NumberSequenceKeypoint.new(1, 1),
+					}),
+				}),
+			}),
+			-- Static directions for visual layout
+			N = React.createElement("TextLabel", {
+				Text = "N",
+				Size = UDim2.fromScale(0.1, 1),
+				Position = UDim2.fromScale(0.45, 0),
+				BackgroundTransparency = 1,
+				TextColor3 = Color3.fromRGB(255, 255, 255),
+				Font = Enum.Font.Bodoni,
+				TextSize = 14,
+			}),
+			NE = React.createElement("TextLabel", {
+				Text = "NE",
+				Size = UDim2.fromScale(0.1, 1),
+				Position = UDim2.fromScale(0.7, 0),
+				BackgroundTransparency = 1,
+				TextColor3 = Color3.fromRGB(200, 200, 200),
+				Font = Enum.Font.Bodoni,
+				TextSize = 12,
+			}),
+			NW = React.createElement("TextLabel", {
+				Text = "NW",
+				Size = UDim2.fromScale(0.1, 1),
+				Position = UDim2.fromScale(0.2, 0),
+				BackgroundTransparency = 1,
+				TextColor3 = Color3.fromRGB(200, 200, 200),
+				Font = Enum.Font.Bodoni,
+				TextSize = 12,
+			}),
+			Ticks = React.createElement("Frame", {
+				Size = UDim2.fromScale(1, 0.2),
+				Position = UDim2.fromScale(0, 1),
+				BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+				BorderSizePixel = 0,
+			}),
+		}),
+
+		-- Objective UI (Top Right)
 		ObjectivePanel = React.createElement("Frame", {
 			AnchorPoint = Vector2.new(1, 0),
-			Position = isMobile and UDim2.fromScale(0.95, 0.08) or UDim2.fromScale(0.98, 0.04),
-			Size = isMobile and UDim2.fromScale(0.4, 0.1) or UDim2.fromScale(0.25, 0.08),
+			Position = isMobile and UDim2.fromScale(0.98, 0.08) or UDim2.fromScale(0.98, 0.06),
+			Size = UDim2.fromOffset(300, 60),
 			BackgroundTransparency = 1,
 			Visible = not isInventoryOpen,
 		}, {
 			Header = React.createElement("TextLabel", {
-				Text = "CURRENT OBJECTIVE",
+				Text = "MISSION",
 				Size = UDim2.fromScale(1, 0.3),
 				BackgroundTransparency = 1,
-				TextColor3 = Color3.fromRGB(200, 50, 50),
+				TextColor3 = Color3.fromRGB(255, 200, 0), -- PUBG Yellow-ish
 				TextScaled = true,
 				Font = Enum.Font.Bodoni,
 				TextXAlignment = Enum.TextXAlignment.Right,
@@ -164,291 +200,242 @@ local function HUD()
 			Content = React.createElement("TextLabel", {
 				Text = objective,
 				Size = UDim2.fromScale(1, 0.5),
-				Position = UDim2.fromScale(0, 0.35),
+				Position = UDim2.fromScale(0, 0.4),
 				BackgroundTransparency = 1,
-				TextColor3 = Color3.fromRGB(220, 220, 220),
+				TextColor3 = Color3.fromRGB(240, 240, 240),
 				TextScaled = true,
-				Font = Enum.Font.Gotham,
+				Font = Enum.Font.Bodoni,
 				TextXAlignment = Enum.TextXAlignment.Right,
-				TextTransparency = 0.1,
+				TextStrokeTransparency = 0.5,
 			}),
 		}),
 
-		-- Player Status (Unified for Mobile & PC - Bottom Left)
-		StatusPanel = React.createElement("Frame", {
-			Position = isMobile and UDim2.fromScale(0.05, 0.05) or UDim2.fromScale(0.02, 0.92), -- Top-Left on Mobile (Clears Thumb), Bottom-Left on PC
-			Size = isMobile and UDim2.fromScale(0.25, 0.08) or UDim2.fromScale(0.15, 0.05),
+		-- Status Cluster (Bottom Center - PUBG Style)
+		StatusCluster = React.createElement("Frame", {
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.fromScale(0.5, 0.95),
+			Size = isMobile and UDim2.fromOffset(300, 50) or UDim2.fromOffset(400, 60),
+			BackgroundTransparency = 1,
+			Visible = not isInventoryOpen,
+		}, {
+			-- Backpack Icon (Left of Health)
+			BackpackContainer = React.createElement("TextButton", {
+				Size = UDim2.fromScale(0.15, 1),
+				Position = UDim2.fromScale(-0.2, 0),
+				BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+				BackgroundTransparency = 0.5,
+				Text = "🎒",
+				TextSize = 24,
+				TextColor3 = Color3.fromRGB(255, 255, 255),
+				AutoButtonColor = true,
+				[React.Event.Activated] = function()
+					setIsInventoryOpen(true)
+				end,
+			}, {
+				UICorner = React.createElement("UICorner", { CornerRadius = UDim.new(0, 4) }),
+				Keybind = not isMobile and React.createElement("TextLabel", {
+					Text = "I",
+					Size = UDim2.fromScale(0.4, 0.4),
+					Position = UDim2.fromScale(0.8, 0),
+					BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+					TextColor3 = Color3.fromRGB(0, 0, 0),
+					Font = Enum.Font.Bodoni,
+					TextScaled = true,
+				}, {
+					UICorner = React.createElement("UICorner", { CornerRadius = UDim.new(0, 2) }),
+				}),
+			}),
+
+			-- Health Bar (Center Big)
+			HealthBar = React.createElement("Frame", {
+				Size = UDim2.fromScale(1, 0.6), -- Tall bar
+				Position = UDim2.fromScale(0, 0.4),
+				BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+				BackgroundTransparency = 0.5,
+				BorderSizePixel = 0,
+			}, {
+				Fill = React.createElement("Frame", {
+					Size = UDim2.fromScale(health, 1),
+					BackgroundColor3 = Color3.fromRGB(255, 255, 255), -- PUBG uses white for full health, turns red when low
+					BorderSizePixel = 0,
+				}, {
+					Gradient = React.createElement("UIGradient", {
+						Color = ColorSequence.new({
+							ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+							ColorSequenceKeypoint.new(1, health > 0.3 and Color3.fromRGB(200, 200, 200) or Color3.fromRGB(255, 50, 50)),
+						}),
+					}),
+				}),
+				Icon = React.createElement("TextLabel", {
+					Text = "✚",
+					Size = UDim2.fromScale(0.1, 1),
+					Position = UDim2.fromScale(0.02, 0),
+					BackgroundTransparency = 1,
+					TextColor3 = Color3.fromRGB(0, 0, 0),
+					TextScaled = true,
+					Font = Enum.Font.Bodoni,
+					ZIndex = 2,
+				}),
+			}),
+
+			-- Stamina/Boost Bar (Thin Top)
+			StaminaBar = React.createElement("Frame", {
+				Size = UDim2.fromScale(1, 0.15),
+				Position = UDim2.fromScale(0, 0.2), -- Above health
+				BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+				BackgroundTransparency = 0.5,
+				BorderSizePixel = 0,
+			}, {
+				Fill = React.createElement("Frame", {
+					Size = UDim2.fromScale(stamina, 1),
+					BackgroundColor3 = Color3.fromRGB(255, 160, 0), -- Orange Boost Color
+					BorderSizePixel = 0,
+				}),
+			}),
+		}),
+
+		-- Equipment/Weapon Cluster (Bottom Right - PUBG Style)
+		EquipmentCluster = React.createElement("Frame", {
+			AnchorPoint = Vector2.new(1, 1),
+			Position = UDim2.fromScale(0.98, 0.95),
+			Size = UDim2.fromOffset(250, 100),
 			BackgroundTransparency = 1,
 			Visible = not isInventoryOpen,
 		}, {
 			UIListLayout = React.createElement("UIListLayout", {
-				Padding = UDim.new(0, 4),
-				SortOrder = Enum.SortOrder.LayoutOrder,
-				VerticalAlignment = isMobile and Enum.VerticalAlignment.Top or Enum.VerticalAlignment.Bottom,
-			}),
-
-			-- Health Bar
-			HealthContainer = React.createElement("Frame", {
-				Size = UDim2.new(1, 0, 0, isMobile and 12 or 6), -- Thicker on mobile
-				BackgroundColor3 = Color3.fromRGB(20, 0, 0),
-				BorderSizePixel = 0,
-				LayoutOrder = 1,
-			}, {
-				Fill = React.createElement("Frame", {
-					Size = UDim2.fromScale(health, 1),
-					BackgroundColor3 = Color3.fromRGB(160, 20, 20),
-					BorderSizePixel = 0,
-				}, {
-					UICorner = React.createElement("UICorner", { CornerRadius = UDim.new(0, 2) }),
-				}),
-				UICorner = React.createElement("UICorner", { CornerRadius = UDim.new(0, 2) }),
-			}),
-
-			-- Stamina Bar
-			StaminaContainer = React.createElement("Frame", {
-				Size = UDim2.new(0.8, 0, 0, isMobile and 8 or 4), -- Thicker on mobile
-				BackgroundColor3 = Color3.fromRGB(20, 20, 20),
-				BorderSizePixel = 0,
-				BackgroundTransparency = 0.2,
-				LayoutOrder = 2,
-			}, {
-				Fill = React.createElement("Frame", {
-					Size = UDim2.fromScale(stamina, 1),
-					BackgroundColor3 = Color3.fromRGB(200, 200, 200),
-					BorderSizePixel = 0,
-				}, {
-					UICorner = React.createElement("UICorner", { CornerRadius = UDim.new(0, 2) }),
-				}),
-				UICorner = React.createElement("UICorner", { CornerRadius = UDim.new(0, 2) }),
-			}),
-		}),
-
-		-- PC Only Tools Panel (Bottom Right)
-		ToolsPanel = (not isMobile and not isInventoryOpen) and React.createElement("Frame", {
-			Position = UDim2.fromScale(0.82, 0.80), -- Moved up slightly to fit more
-			Size = UDim2.fromScale(0.16, 0.18), -- Increased height
-			BackgroundTransparency = 1,
-		}, {
-			UIListLayout = React.createElement("UIListLayout", {
-				Padding = UDim.new(0, 5),
-				SortOrder = Enum.SortOrder.LayoutOrder,
+				FillDirection = Enum.FillDirection.Vertical,
 				VerticalAlignment = Enum.VerticalAlignment.Bottom,
+				Padding = UDim.new(0, 8),
 			}),
 
-			-- Row 1: Flashlight
-			FlashlightRow = React.createElement("Frame", {
-				Size = UDim2.fromScale(1, 0.25),
-				BackgroundTransparency = 1,
-				LayoutOrder = 1,
+			-- Slot 1: Flashlight (Weapon 1 style)
+			FlashlightSlot = React.createElement("Frame", {
+				Size = UDim2.fromScale(1, 0.45),
+				BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+				BackgroundTransparency = 0.6,
 			}, {
-				Label = React.createElement("TextLabel", {
-					Text = "FLASHLIGHT",
-					Size = UDim2.fromScale(0.4, 1),
+				-- Active Indicator Border
+				Stroke = React.createElement("UIStroke", {
+					Color = Color3.fromRGB(255, 255, 255),
+					Transparency = 0.8,
+					Thickness = 1,
+				}),
+				
+				Icon = React.createElement("TextLabel", {
+					Text = "🔦",
+					Size = UDim2.fromScale(0.2, 1),
 					BackgroundTransparency = 1,
-					TextColor3 = Color3.fromRGB(150, 150, 150),
+					TextSize = 20,
+				}),
+
+				Name = React.createElement("TextLabel", {
+					Text = "FLASHLIGHT",
+					Size = UDim2.fromScale(0.5, 0.6),
+					Position = UDim2.fromScale(0.25, 0.2),
+					BackgroundTransparency = 1,
+					TextColor3 = Color3.fromRGB(200, 200, 200),
 					TextScaled = true,
-					Font = Enum.Font.Oswald,
+					Font = Enum.Font.Bodoni,
 					TextXAlignment = Enum.TextXAlignment.Left,
 				}),
-				Bar = React.createElement("Frame", {
-					Size = UDim2.fromScale(0.5, 0.6),
-					Position = UDim2.fromScale(0.5, 0.2),
-					BackgroundColor3 = Color3.fromRGB(30, 30, 30),
-					BorderSizePixel = 1,
-					BorderColor3 = Color3.fromRGB(80, 80, 80),
+
+				-- Battery "Ammo" Gauge
+				Ammo = React.createElement("Frame", {
+					Size = UDim2.fromScale(0.02, 0.8),
+					Position = UDim2.fromScale(0.95, 0.1),
+					BackgroundColor3 = Color3.fromRGB(50, 50, 50),
+					BorderSizePixel = 0,
 				}, {
 					Fill = React.createElement("Frame", {
-						Size = UDim2.fromScale(battery, 1),
+						Size = UDim2.fromScale(1, battery),
+						Position = UDim2.fromScale(0, 1 - battery),
 						BackgroundColor3 = Color3.fromRGB(255, 230, 150),
 						BorderSizePixel = 0,
 					}),
 				}),
+
+				Trigger = isMobile and React.createElement("TextButton", {
+					Size = UDim2.fromScale(1, 1),
+					BackgroundTransparency = 1,
+					Text = "",
+					[React.Event.Activated] = function()
+						FlashlightController.Toggle()
+					end,
+				}),
 			}),
 
-			-- Row 2: Camera
-			CameraRow = React.createElement("Frame", {
-				Size = UDim2.fromScale(1, 0.25),
-				BackgroundTransparency = 1,
-				LayoutOrder = 2,
+			-- Slot 2: Camera (Weapon 2 style)
+			CameraSlot = React.createElement("Frame", {
+				Size = UDim2.fromScale(1, 0.45),
+				BackgroundColor3 = isFirstPerson and Color3.fromRGB(50, 20, 20) or Color3.fromRGB(0, 0, 0),
+				BackgroundTransparency = 0.6,
 			}, {
-				Label = React.createElement("TextLabel", {
+				Icon = React.createElement("TextLabel", {
+					Text = "📷",
+					Size = UDim2.fromScale(0.2, 1),
+					BackgroundTransparency = 1,
+					TextSize = 20,
+				}),
+
+				Name = React.createElement("TextLabel", {
 					Text = "CAMERA",
-					Size = UDim2.fromScale(0.4, 1),
+					Size = UDim2.fromScale(0.5, 0.6),
+					Position = UDim2.fromScale(0.25, 0.2),
+					BackgroundTransparency = 1,
+					TextColor3 = Color3.fromRGB(200, 200, 200),
+					TextScaled = true,
+					Font = Enum.Font.Bodoni,
+					TextXAlignment = Enum.TextXAlignment.Left,
+				}),
+
+				Mode = React.createElement("TextLabel", {
+					Text = isFirstPerson and "FPV" or "TPP",
+					Size = UDim2.fromScale(0.2, 0.6),
+					Position = UDim2.fromScale(0.75, 0.2),
 					BackgroundTransparency = 1,
 					TextColor3 = Color3.fromRGB(150, 150, 150),
 					TextScaled = true,
-					Font = Enum.Font.Oswald,
-					TextXAlignment = Enum.TextXAlignment.Left,
-				}),
-				Button = React.createElement("TextButton", {
-					Text = isFirstPerson and "FIRST PERSON [V]" or "NORMAL [V]",
-					Size = UDim2.fromScale(0.5, 0.9),
-					Position = UDim2.fromScale(0.5, 0.05),
-					BackgroundColor3 = isFirstPerson and Color3.fromRGB(120, 20, 20) or Color3.fromRGB(25, 25, 25),
-					BorderColor3 = Color3.fromRGB(60, 60, 60),
-					TextColor3 = isFirstPerson and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(180, 180, 180),
-					TextScaled = true,
 					Font = Enum.Font.Bodoni,
-					AutoButtonColor = false,
+				}),
+
+				Trigger = React.createElement("TextButton", {
+					Size = UDim2.fromScale(1, 1),
+					BackgroundTransparency = 1,
+					Text = "",
 					[React.Event.Activated] = function()
 						toggleCameraMode()
 					end,
 				}),
 			}),
-
-			-- Row 3: Inventory
-			InventoryRow = React.createElement("Frame", {
-				Size = UDim2.fromScale(1, 0.25),
-				BackgroundTransparency = 1,
-				LayoutOrder = 3,
-			}, {
-				Label = React.createElement("TextLabel", {
-					Text = "BAG",
-					Size = UDim2.fromScale(0.4, 1),
-					BackgroundTransparency = 1,
-					TextColor3 = Color3.fromRGB(150, 150, 150),
-					TextScaled = true,
-					Font = Enum.Font.Oswald,
-					TextXAlignment = Enum.TextXAlignment.Left,
-				}),
-				Button = React.createElement("TextButton", {
-					Text = "OPEN [I]",
-					Size = UDim2.fromScale(0.5, 0.9),
-					Position = UDim2.fromScale(0.5, 0.05),
-					BackgroundColor3 = Color3.fromRGB(25, 25, 25),
-					BorderColor3 = Color3.fromRGB(60, 60, 60),
-					TextColor3 = Color3.fromRGB(180, 180, 180),
-					TextScaled = true,
-					Font = Enum.Font.Bodoni,
-					AutoButtonColor = false,
-					[React.Event.Activated] = function()
-						setIsInventoryOpen(true)
-					end,
-				}),
-			}),
 		}),
 
-		-- Mobile Controls Container (Right Side / MOBA Style)
+		-- Mobile Controls Container (Reduced to just Interact/Attack)
 		MobileControls = (isMobile and not isInventoryOpen) and React.createElement("Frame", {
 			Size = UDim2.fromScale(1, 1),
 			BackgroundTransparency = 1,
 		}, {
-			-- Control Cluster (Bottom Right)
 			Cluster = React.createElement("Frame", {
 				Size = MobileControlsLayout.ClusterSize,
 				Position = MobileControlsLayout.ClusterPosition,
 				AnchorPoint = Vector2.new(1, 1),
 				BackgroundTransparency = 1,
 			}, {
-
-				-- Main Action Button (Interact) - The "Attack" button equivalent
 				InteractBtn = React.createElement("TextButton", {
 					Text = "✋",
 					Size = MobileControlsLayout.InteractButton.Size,
-					Position = MobileControlsLayout.InteractButton.Position, -- Center of the cluster relative to thumb
+					Position = MobileControlsLayout.InteractButton.Position,
 					AnchorPoint = Vector2.new(0.5, 0.5),
 					BackgroundColor3 = Color3.fromRGB(0, 0, 0),
 					BackgroundTransparency = 0.5,
 					TextColor3 = Color3.fromRGB(255, 255, 255),
 					TextSize = 32,
-					Font = Enum.Font.GothamBold,
+					Font = Enum.Font.Bodoni,
 					AutoButtonColor = true,
 				}, {
 					UIStroke = React.createElement("UIStroke", {
 						Color = Color3.fromRGB(200, 200, 200),
 						Transparency = 0.5,
 						Thickness = 3,
-					}),
-					UICorner = React.createElement("UICorner", { CornerRadius = UDim.new(1, 0) }),
-				}),
-
-				-- Flashlight Toggle - Satellite Button 1
-				FlashlightBtn = React.createElement("TextButton", {
-					Text = "🔦",
-					Size = MobileControlsLayout.FlashlightButton.Size,
-					Position = MobileControlsLayout.FlashlightButton.Position, -- Bottom Left of interact
-					AnchorPoint = Vector2.new(0.5, 0.5),
-					BackgroundColor3 = Color3.fromRGB(0, 0, 0),
-					BackgroundTransparency = 0.5,
-					TextColor3 = Color3.fromRGB(255, 230, 150),
-					TextSize = 24,
-					Font = Enum.Font.GothamBold,
-					[React.Event.Activated] = function()
-						FlashlightController.Toggle()
-					end,
-				}, {
-					UIStroke = React.createElement("UIStroke", {
-						Color = Color3.fromRGB(255, 230, 150),
-						Transparency = 0.5,
-						Thickness = 2,
-					}),
-					UICorner = React.createElement("UICorner", { CornerRadius = UDim.new(1, 0) }),
-
-					-- Battery Indicator (Mini Ring)
-					BatteryRing = React.createElement("Frame", {
-						Size = UDim2.fromScale(1.1, 1.1),
-						AnchorPoint = Vector2.new(0.5, 0.5),
-						Position = UDim2.fromScale(0.5, 0.5),
-						BackgroundTransparency = 1,
-					}, {
-						UIStroke = React.createElement("UIStroke", {
-							Color = Color3.fromRGB(255, 230, 150),
-							Transparency = 0,
-							Thickness = 2,
-						}),
-						UIGradient = React.createElement("UIGradient", {
-							Rotation = 90,
-							Transparency = NumberSequence.new({
-								NumberSequenceKeypoint.new(0, 0),
-								NumberSequenceKeypoint.new(battery, 0),
-								NumberSequenceKeypoint.new(math.min(battery + 0.01, 1), 1),
-								NumberSequenceKeypoint.new(1, 1),
-							}),
-						}),
-						UICorner = React.createElement("UICorner", { CornerRadius = UDim.new(1, 0) }),
-					}),
-				}),
-
-				CameraBtn = React.createElement("TextButton", {
-					Text = "👁",
-					Size = MobileControlsLayout.CameraButton.Size,
-					Position = MobileControlsLayout.CameraButton.Position,
-					AnchorPoint = Vector2.new(0.5, 0.5),
-					BackgroundColor3 = Color3.fromRGB(0, 0, 0),
-					BackgroundTransparency = 0.5,
-					TextColor3 = isFirstPerson and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(180, 180, 180),
-					TextSize = 24,
-					Font = Enum.Font.GothamBold,
-					[React.Event.Activated] = function()
-						toggleCameraMode()
-					end,
-				}, {
-					UIStroke = React.createElement("UIStroke", {
-						Color = isFirstPerson and Color3.fromRGB(180, 40, 40) or Color3.fromRGB(120, 120, 120),
-						Transparency = 0.35,
-						Thickness = 2,
-					}),
-					UICorner = React.createElement("UICorner", { CornerRadius = UDim.new(1, 0) }),
-				}),
-
-				InventoryBtn = React.createElement("TextButton", {
-					Text = "🎒",
-					Size = MobileControlsLayout.InventoryButton.Size,
-					Position = MobileControlsLayout.InventoryButton.Position,
-					AnchorPoint = Vector2.new(0.5, 0.5),
-					BackgroundColor3 = Color3.fromRGB(0, 0, 0),
-					BackgroundTransparency = 0.5,
-					TextColor3 = Color3.fromRGB(255, 255, 255),
-					TextSize = 24,
-					Font = Enum.Font.GothamBold,
-					[React.Event.Activated] = function()
-						setIsInventoryOpen(true)
-					end,
-				}, {
-					UIStroke = React.createElement("UIStroke", {
-						Color = Color3.fromRGB(200, 200, 200),
-						Transparency = 0.35,
-						Thickness = 2,
 					}),
 					UICorner = React.createElement("UICorner", { CornerRadius = UDim.new(1, 0) }),
 				}),
@@ -481,7 +468,7 @@ local function HUD()
 				BackgroundTransparency = 1,
 				TextColor3 = Color3.fromRGB(255, 255, 255),
 				TextScaled = true,
-				Font = Enum.Font.Gotham,
+				Font = Enum.Font.Bodoni,
 				TextStrokeTransparency = 0.5,
 			}),
 		}),
