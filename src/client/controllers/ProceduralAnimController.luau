@@ -1,12 +1,18 @@
 --[[
-	ProceduralAnimController
+	ProceduralAnimController — Hybrid: Roblox strafe + C0 upper body overlay
 	
-	Targeted approach:
-	  - Finds and suppresses ONLY walk/run animation tracks (not idle)
-	    by checking AnimationPriority == Movement
-	  - Runs at highest render priority to ensure we have final say
-	  - Applies procedural side-step and backstep gaits
-	  - Restores walk tracks when returning to forward movement
+	Strategy:
+	- Keep Animate script ENABLED → Roblox handles walk/run/strafe/idle legs
+	- UseStrafingAnimations = true (set on server) → legs auto-strafe  
+	- Layer C0 offsets for upper body only → RE4-style feel
+	  • Hip bob + sway (Root)
+	  • Waist counter-rotation + lean + breathing (Waist)
+	  • Head stabilization (Neck)
+	  • Arm swing overlay (Shoulders)
+	  • Elbow bend overlay (Elbows)
+	
+	C0 is never touched by the Animator, so our offsets compose with
+	the default animation's Transform → both effects visible.
 ]]
 
 local Players = game:GetService("Players")
@@ -14,447 +20,346 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local ProceduralAnimController = {}
-
 local player = Players.LocalPlayer
 
--- ═══════════════════════════════════════════════════════════
--- CONFIGURATION
--- ═══════════════════════════════════════════════════════════
+local DEBUG_INTERVAL = 3
+local lastDebugTime = 0
 
--- Body lean
-local STRAFE_LEAN_ANGLE = math.rad(5)
-local BACKSTEP_LEAN_ANGLE = math.rad(4)
-local HEAD_STABILIZE = 0.4
+-- ═══════════════════════════════════════════════════════════════════════════
+-- TUNABLES
+-- ═══════════════════════════════════════════════════════════════════════════
 
--- Strafe side-step
-local STRAFE_STEP_SPEED = 5.5
-local STRAFE_HIP_SPREAD = math.rad(10)
-local STRAFE_STEP_LIFT = math.rad(15)
-local STRAFE_KNEE_BEND = math.rad(20)
-local STRAFE_ANKLE_TILT = math.rad(4)
+local SPEED_DEAD_ZONE = 0.3
+local STEP_HZ_MIN = 1.0
+local STEP_HZ_MAX = 2.6
+local BLEND_SPEED = 6
+local LEAN_SMOOTH = 10
 
--- Backstep
-local BACKSTEP_SPEED = 4.5
-local BACKSTEP_SWING = math.rad(18)
-local BACKSTEP_KNEE = math.rad(16)
+-- Hip / Root (subtle bob + sway)
+local HIP_BOB = 0.035
+local HIP_SWAY_TILT = math.rad(1.8)
+local HIP_SWAY_YAW = math.rad(1.2)
+local HIP_LATERAL = 0.02
 
--- Arms
-local ARM_STRAFE_OUT = math.rad(8)
-local ARM_BACKSTEP_GUARD = math.rad(6)
+-- Waist (counter-rotation + directional lean)
+local WAIST_COUNTER_YAW = math.rad(2.5)
+local WAIST_LEAN_STRAFE = math.rad(4)
+local WAIST_LEAN_BACK = math.rad(3)
 
--- Smoothing
-local SMOOTH_SPEED = 10
+-- Neck (head stabilization)
+local NECK_COUNTER = 0.35
+local NECK_BOB = math.rad(0.8)
 
--- Run LAST so we always have final word on transforms
-local RENDER_STEP_NAME = "ProceduralAnim"
+-- Arms (additive over default anim — keep moderate)
+local ARM_SWING = math.rad(0.8)
+local ARM_SIDE = math.rad(0.2)
+local ARM_STRAFE_MULT = 0.3
 
--- ═══════════════════════════════════════════════════════════
--- STATE
--- ═══════════════════════════════════════════════════════════
+-- Idle breathing
+local BREATH_HZ = 0.2
+local BREATH_AMOUNT = math.rad(0.6)
 
-local currentLeanZ = 0
-local currentLeanX = 0
-local currentRightDot = 0
-local currentForwardDot = 0
-local currentIntensity = 0
-type JointMap = {
-	Waist: Motor6D?,
-	Neck: Motor6D?,
-	RightShoulder: Motor6D?,
-	LeftShoulder: Motor6D?,
-	RightHip: Motor6D?,
-	LeftHip: Motor6D?,
-	RightKnee: Motor6D?,
-	LeftKnee: Motor6D?,
-	RightAnkle: Motor6D?,
-	LeftAnkle: Motor6D?,
+-- ═══════════════════════════════════════════════════════════════════════════
+-- TYPES & STATE
+-- ═══════════════════════════════════════════════════════════════════════════
+
+type JointData = {
+	motor: Motor6D,
+	originalC0: CFrame,
 }
 
-local function emptyJoints(): JointMap
-	return {
-		Waist = nil,
-		Neck = nil,
-		RightShoulder = nil,
-		LeftShoulder = nil,
-		RightHip = nil,
-		LeftHip = nil,
-		RightKnee = nil,
-		LeftKnee = nil,
-		RightAnkle = nil,
-		LeftAnkle = nil,
-	}
+type RigData = {
+	character: Model,
+	humanoid: Humanoid,
+	root: BasePart,
+	rootJoint: JointData?,
+	waist: JointData?,
+	neck: JointData?,
+	leftShoulder: JointData?,
+	rightShoulder: JointData?,
+	leftElbow: JointData?,
+	rightElbow: JointData?,
+}
+
+local rig: RigData? = nil
+local heartbeatConn: RBXScriptConnection? = nil
+
+local phase = 0
+local bodyIntensity = 0
+local leanZ = 0
+local leanX = 0
+local currentSwayScale = 1
+
+local function zeroState()
+	phase = 0
+	bodyIntensity = 0
+	leanZ = 0
+	leanX = 0
+	currentSwayScale = 1
 end
 
-local joints: JointMap = emptyJoints()
-local cachedAnimator: Animator? = nil
-local suppressedTracks: { [AnimationTrack]: number } = {}
-local lastWaistOffset = CFrame.identity
-local lastNeckOffset = CFrame.identity
-
--- ═══════════════════════════════════════════════════════════
+-- ═══════════════════════════════════════════════════════════════════════════
 -- HELPERS
--- ═══════════════════════════════════════════════════════════
+-- ═══════════════════════════════════════════════════════════════════════════
 
-local function findMotor6D(parent: Instance, name: string): Motor6D?
-	for _, child in ipairs(parent:GetDescendants()) do
-		if child:IsA("Motor6D") and child.Name == name then
-			return child
-		end
+local function expSmooth(current: number, target: number, speed: number, dt: number): number
+	return current + (target - current) * (1 - math.exp(-speed * dt))
+end
+
+local function wrapJoint(parent: Instance?, name: string): JointData?
+	if not parent then
+		return nil
+	end
+	local m = parent:FindFirstChild(name)
+	if m and m:IsA("Motor6D") then
+		return { motor = m, originalC0 = m.C0 }
 	end
 	return nil
 end
 
-local function cacheJoints(character: Model)
-	joints = {
-		Waist = findMotor6D(character, "Waist"),
-		Neck = findMotor6D(character, "Neck"),
-		RightShoulder = findMotor6D(character, "RightShoulder"),
-		LeftShoulder = findMotor6D(character, "LeftShoulder"),
-		RightHip = findMotor6D(character, "RightHip"),
-		LeftHip = findMotor6D(character, "LeftHip"),
-		RightKnee = findMotor6D(character, "RightKnee"),
-		LeftKnee = findMotor6D(character, "LeftKnee"),
-		RightAnkle = findMotor6D(character, "RightAnkle"),
-		LeftAnkle = findMotor6D(character, "LeftAnkle"),
+local function wrapJointFallback(primary: Instance?, fallback: Instance?, name: string): JointData?
+	local j = wrapJoint(primary, name)
+	return if j then j else wrapJoint(fallback, name)
+end
+
+local function setJointOffset(j: JointData?, offset: CFrame)
+	if j then
+		j.motor.C0 = j.originalC0 * offset
+	end
+end
+
+local function resetJoint(j: JointData?)
+	if j then
+		j.motor.C0 = j.originalC0
+	end
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- RIG SETUP / TEARDOWN
+-- ═══════════════════════════════════════════════════════════════════════════
+
+local function teardownRig()
+	if not rig then
+		return
+	end
+	resetJoint(rig.rootJoint)
+	resetJoint(rig.waist)
+	resetJoint(rig.neck)
+	resetJoint(rig.leftShoulder)
+	resetJoint(rig.rightShoulder)
+	resetJoint(rig.leftElbow)
+	resetJoint(rig.rightElbow)
+	rig = nil
+	zeroState()
+end
+
+local function setupRig(character: Model)
+	teardownRig()
+
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if not humanoid or not root then
+		warn("ProceduralAnimController: missing humanoid/root")
+		return
+	end
+	if humanoid.RigType ~= Enum.HumanoidRigType.R15 then
+		warn("ProceduralAnimController: R15 only")
+		return
+	end
+
+	local lowerTorso = character:FindFirstChild("LowerTorso")
+	local upperTorso = character:FindFirstChild("UpperTorso")
+	local head = character:FindFirstChild("Head")
+	local leftUpperArm = character:FindFirstChild("LeftUpperArm")
+	local rightUpperArm = character:FindFirstChild("RightUpperArm")
+	local leftLowerArm = character:FindFirstChild("LeftLowerArm")
+	local rightLowerArm = character:FindFirstChild("RightLowerArm")
+
+	if not lowerTorso or not upperTorso then
+		warn("ProceduralAnimController: missing torso")
+		return
+	end
+
+	-- Wrap upper body joints only (legs owned by Animate script)
+	local rootJoint = wrapJoint(lowerTorso, "Root")
+	local waist = wrapJoint(upperTorso, "Waist")
+	local neck = wrapJointFallback(head, upperTorso, "Neck")
+	local leftShoulder = wrapJointFallback(leftUpperArm, upperTorso, "LeftShoulder")
+	local rightShoulder = wrapJointFallback(rightUpperArm, upperTorso, "RightShoulder")
+	local leftElbow = wrapJointFallback(leftLowerArm, leftUpperArm, "LeftElbow")
+	local rightElbow = wrapJointFallback(rightLowerArm, rightUpperArm, "RightElbow")
+
+	-- NOTE: Animate script stays ENABLED — Roblox handles legs
+	-- UseStrafingAnimations enabled on server handles strafe/backstep
+
+	print("[DEBUG] ProceduralAnimController (Hybrid Mode)")
+	print("[DEBUG] Animate: ENABLED | Legs: Roblox default + strafe")
+	print(
+		"[DEBUG] Root="
+			.. (if rootJoint then "Y" else "N")
+			.. " Waist="
+			.. (if waist then "Y" else "N")
+			.. " Neck="
+			.. (if neck then "Y" else "N")
+			.. " LShoulder="
+			.. (if leftShoulder then "Y" else "N")
+			.. " RShoulder="
+			.. (if rightShoulder then "Y" else "N")
+	)
+
+	rig = {
+		character = character,
+		humanoid = humanoid,
+		root = root :: BasePart,
+		rootJoint = rootJoint,
+		waist = waist,
+		neck = neck,
+		leftShoulder = leftShoulder,
+		rightShoulder = rightShoulder,
+		leftElbow = leftElbow,
+		rightElbow = rightElbow,
 	}
 
-	local humanoid = character:FindFirstChildOfClass("Humanoid")
-	if humanoid then
-		cachedAnimator = humanoid:FindFirstChildOfClass("Animator")
-	end
+	zeroState()
+	print("ProceduralAnimController: hybrid locomotion enabled")
 end
 
-local resetGaitTransforms: () -> ()
-
-local function clearJoints()
-	-- Restore any suppressed tracks before clearing
-	for track, origWeight in pairs(suppressedTracks) do
-		if track and track.IsPlaying then
-			track:AdjustWeight(origWeight, 0.3)
-		end
-	end
-	suppressedTracks = {}
-	resetGaitTransforms()
-	joints = emptyJoints()
-	cachedAnimator = nil
-	lastWaistOffset = CFrame.identity
-	lastNeckOffset = CFrame.identity
-end
-
-local function lerp(a: number, b: number, t: number): number
-	return a + (b - a) * t
-end
-
-resetGaitTransforms = function()
-	if joints.RightHip then
-		joints.RightHip.Transform = CFrame.identity
-	end
-	if joints.LeftHip then
-		joints.LeftHip.Transform = CFrame.identity
-	end
-	if joints.RightKnee then
-		joints.RightKnee.Transform = CFrame.identity
-	end
-	if joints.LeftKnee then
-		joints.LeftKnee.Transform = CFrame.identity
-	end
-	if joints.RightAnkle then
-		joints.RightAnkle.Transform = CFrame.identity
-	end
-	if joints.LeftAnkle then
-		joints.LeftAnkle.Transform = CFrame.identity
-	end
-	if joints.RightShoulder then
-		joints.RightShoulder.Transform = CFrame.identity
-	end
-	if joints.LeftShoulder then
-		joints.LeftShoulder.Transform = CFrame.identity
-	end
-end
-
--- ═══════════════════════════════════════════════════════════
--- TARGETED TRACK SUPPRESSION
--- Only suppress Movement-priority tracks (walk/run), NOT idle/action
--- ═══════════════════════════════════════════════════════════
-
-local function isMovementTrack(track: AnimationTrack): boolean
-	-- Movement tracks: walk, run. These have Movement or Core priority
-	-- Idle tracks usually have Idle priority
-	local priority = track.Priority
-	return priority == Enum.AnimationPriority.Movement or priority == Enum.AnimationPriority.Core
-end
-
-local function updateTrackSuppression(shouldSuppress: boolean)
-	if not cachedAnimator then
-		return
-	end
-
-	local playingTracks = cachedAnimator:GetPlayingAnimationTracks()
-
-	if shouldSuppress then
-		for _, track in ipairs(playingTracks) do
-			if isMovementTrack(track) and track.WeightCurrent > 0.01 then
-				-- Save original weight if not already tracked
-				if not suppressedTracks[track] then
-					suppressedTracks[track] = track.WeightCurrent
-				end
-				-- Fade weight to 0
-				track:AdjustWeight(0, 0.15)
-			end
-		end
-	else
-		-- Restore suppressed tracks
-		for track, origWeight in pairs(suppressedTracks) do
-			if track.IsPlaying then
-				track:AdjustWeight(origWeight, 0.2)
-			end
-		end
-		suppressedTracks = {}
-	end
-
-	-- Cleanup stopped tracks
-	for track in pairs(suppressedTracks) do
-		if not track.IsPlaying then
-			suppressedTracks[track] = nil
-		end
-	end
-end
-
--- ═══════════════════════════════════════════════════════════
--- GAITS
--- ═══════════════════════════════════════════════════════════
-
-local function applyStrafeGait(time: number, rightDot: number, intensity: number)
-	local phase = time * STRAFE_STEP_SPEED
-	local sinP = math.sin(phase)
-	local cosP = math.cos(phase)
-	local dir = if rightDot > 0 then 1 else -1
-
-	-- LEGS — true side-step
-	if joints.RightHip then
-		local spread = dir * STRAFE_HIP_SPREAD * intensity
-		local liftP = if dir > 0 then sinP else -sinP
-		local lift = math.max(0, liftP) * STRAFE_STEP_LIFT * intensity
-		joints.RightHip.Transform = CFrame.Angles(-lift, 0, spread + sinP * math.rad(3) * intensity)
-	end
-
-	if joints.LeftHip then
-		local spread = dir * STRAFE_HIP_SPREAD * intensity
-		local liftP = if dir < 0 then sinP else -sinP
-		local lift = math.max(0, liftP) * STRAFE_STEP_LIFT * intensity
-		joints.LeftHip.Transform = CFrame.Angles(-lift, 0, -spread - sinP * math.rad(3) * intensity)
-	end
-
-	if joints.RightKnee then
-		local liftP = if dir > 0 then sinP else -sinP
-		local bend = math.max(0, liftP) * STRAFE_KNEE_BEND * intensity
-		joints.RightKnee.Transform = CFrame.Angles(bend, 0, 0)
-	end
-
-	if joints.LeftKnee then
-		local liftP = if dir < 0 then sinP else -sinP
-		local bend = math.max(0, liftP) * STRAFE_KNEE_BEND * intensity
-		joints.LeftKnee.Transform = CFrame.Angles(bend, 0, 0)
-	end
-
-	if joints.RightAnkle then
-		joints.RightAnkle.Transform = CFrame.Angles(0, 0, cosP * STRAFE_ANKLE_TILT * dir * intensity)
-	end
-
-	if joints.LeftAnkle then
-		joints.LeftAnkle.Transform = CFrame.Angles(0, 0, -cosP * STRAFE_ANKLE_TILT * dir * intensity)
-	end
-
-	-- ARMS — balance pose
-	if joints.RightShoulder then
-		local sway = cosP * math.rad(4) * intensity
-		joints.RightShoulder.Transform = CFrame.Angles(sway, 0, ARM_STRAFE_OUT * intensity)
-	end
-
-	if joints.LeftShoulder then
-		local sway = -cosP * math.rad(4) * intensity
-		joints.LeftShoulder.Transform = CFrame.Angles(sway, 0, -ARM_STRAFE_OUT * intensity)
-	end
-end
-
-local function applyBackstepGait(time: number, intensity: number)
-	local phase = time * BACKSTEP_SPEED
-	local sinP = math.sin(phase)
-
-	if joints.RightHip then
-		joints.RightHip.Transform = CFrame.Angles(sinP * BACKSTEP_SWING * intensity, 0, 0)
-	end
-
-	if joints.LeftHip then
-		joints.LeftHip.Transform = CFrame.Angles(-sinP * BACKSTEP_SWING * intensity, 0, 0)
-	end
-
-	if joints.RightKnee then
-		joints.RightKnee.Transform = CFrame.Angles(math.max(0, sinP) * BACKSTEP_KNEE * intensity, 0, 0)
-	end
-
-	if joints.LeftKnee then
-		joints.LeftKnee.Transform = CFrame.Angles(math.max(0, -sinP) * BACKSTEP_KNEE * intensity, 0, 0)
-	end
-
-	if joints.RightShoulder then
-		local swing = -sinP * math.rad(5) * intensity
-		joints.RightShoulder.Transform = CFrame.Angles(ARM_BACKSTEP_GUARD * intensity + swing, 0, 0)
-	end
-
-	if joints.LeftShoulder then
-		local swing = sinP * math.rad(5) * intensity
-		joints.LeftShoulder.Transform = CFrame.Angles(ARM_BACKSTEP_GUARD * intensity + swing, 0, 0)
-	end
-end
-
--- ═══════════════════════════════════════════════════════════
+-- ═══════════════════════════════════════════════════════════════════════════
 -- MAIN UPDATE
--- ═══════════════════════════════════════════════════════════
+-- ═══════════════════════════════════════════════════════════════════════════
 
-local function onRenderStepped(dt: number)
-	local character = player.Character
-	if not character then
+local function updateFrame(dt: number)
+	local r = rig
+	if not r then
 		return
 	end
-
-	local humanoid = character:FindFirstChildOfClass("Humanoid")
-	local rootPart = character:FindFirstChild("HumanoidRootPart")
-	if not humanoid or not rootPart or humanoid:GetState() == Enum.HumanoidStateType.Dead then
+	if not r.character.Parent then
 		return
 	end
-
-	if not joints.Waist then
-		cacheJoints(character)
-		if not joints.Waist then
-			return
-		end
-	end
-
 	local camera = Workspace.CurrentCamera
 	if not camera then
 		return
 	end
 
-	-- Movement analysis
-	local moveDir = humanoid.MoveDirection
-	local isMoving = moveDir.Magnitude > 0.1
-	local speed = rootPart.AssemblyLinearVelocity.Magnitude
+	-- ─── MOVEMENT ANALYSIS ─────────────────────────────────────────
+	local moveDir = r.humanoid.MoveDirection
+	local velocity = r.root.AssemblyLinearVelocity
+	local planarSpeed = Vector3.new(velocity.X, 0, velocity.Z).Magnitude
+	local walkSpeed = math.max(1, r.humanoid.WalkSpeed)
+	local speedRatio = math.clamp(planarSpeed / walkSpeed, 0, 1.35)
+	local moving = moveDir.Magnitude > 0.05 and planarSpeed > SPEED_DEAD_ZONE
 
-	local camLook = camera.CFrame.LookVector
-	local flatLook = Vector3.new(camLook.X, 0, camLook.Z)
-	if flatLook.Magnitude < 0.01 then
+	local look = camera.CFrame.LookVector
+	local flatLook = Vector3.new(look.X, 0, look.Z)
+	if flatLook.Magnitude < 0.001 then
 		return
 	end
 	flatLook = flatLook.Unit
 	local flatRight = Vector3.new(-flatLook.Z, 0, flatLook.X)
 
-	local targetFwd = if isMoving then moveDir:Dot(flatLook) else 0
-	local targetRight = if isMoving then moveDir:Dot(flatRight) else 0
+	local forwardDot = if moving then moveDir:Dot(flatLook) else 0
+	local rightDot = if moving then moveDir:Dot(flatRight) else 0
 
-	local smoothT = math.min(dt * SMOOTH_SPEED, 1)
-	currentForwardDot = lerp(currentForwardDot, targetFwd, smoothT)
-	currentRightDot = lerp(currentRightDot, targetRight, smoothT)
-
-	local targetIntensity = if isMoving then math.clamp(speed / 16, 0, 1) else 0
-	currentIntensity = lerp(currentIntensity, targetIntensity, smoothT)
-
-	local isStrafing = math.abs(currentRightDot) > 0.3 and math.abs(currentForwardDot) < 0.5
-	local isBackstepping = currentForwardDot < -0.3
-	local needsOverride = (isStrafing or isBackstepping) and currentIntensity > 0.1
-
-	-- Suppress/restore walk tracks
-	updateTrackSuppression(needsOverride)
-
-	-- Body lean (composited on existing transform)
-	local targetLeanZ = -currentRightDot * STRAFE_LEAN_ANGLE
-	local targetLeanX = if isBackstepping then -BACKSTEP_LEAN_ANGLE * math.abs(currentForwardDot) else 0
-	currentLeanZ = lerp(currentLeanZ, targetLeanZ, smoothT)
-	currentLeanX = lerp(currentLeanX, targetLeanX, smoothT)
-
-	if joints.Waist then
-		local newOffset = CFrame.Angles(currentLeanX, 0, currentLeanZ)
-		local baseTransform = joints.Waist.Transform * lastWaistOffset:Inverse()
-		joints.Waist.Transform = baseTransform * newOffset
-		lastWaistOffset = newOffset
+	-- ─── STEP CYCLE ────────────────────────────────────────────────
+	local stepHz = STEP_HZ_MIN + (STEP_HZ_MAX - STEP_HZ_MIN) * math.clamp(speedRatio, 0, 1)
+	if moving then
+		phase = phase + dt * stepHz * math.pi * 2
 	end
 
-	if joints.Neck then
-		local newOffset = CFrame.Angles(-currentLeanX * HEAD_STABILIZE, 0, -currentLeanZ * HEAD_STABILIZE)
-		local baseTransform = joints.Neck.Transform * lastNeckOffset:Inverse()
-		joints.Neck.Transform = baseTransform * newOffset
-		lastNeckOffset = newOffset
+	local sinL = math.sin(phase)
+	local sinR = math.sin(phase + math.pi)
+	local cosDouble = math.cos(phase * 2)
+
+	local intensityTarget = if moving then math.clamp(speedRatio, 0.15, 1) else 0
+	bodyIntensity = expSmooth(bodyIntensity, intensityTarget, BLEND_SPEED, dt)
+	local bi = bodyIntensity
+
+	local dirRight = math.abs(rightDot)
+	local isBackward = forwardDot < -0.2
+	local dirForward = math.abs(forwardDot)
+	local armScale = if dirRight > 0.5 then ARM_STRAFE_MULT else 1
+
+	-- ─── HIP / ROOT (Blend down during forward walk to reduce conflict with default anim) ─
+	local targetSwayScale = 1 - (dirForward * 0.7) -- Only use 30% of our sway when moving straight forward
+	currentSwayScale = expSmooth(currentSwayScale, targetSwayScale, BLEND_SPEED, dt)
+
+	local bob = -math.cos(phase * 2) * HIP_BOB * bi * currentSwayScale
+	local tiltZ = sinL * HIP_SWAY_TILT * bi * currentSwayScale
+	local hipYaw = sinL * HIP_SWAY_YAW * bi * currentSwayScale
+	local shiftX = sinL * HIP_LATERAL * bi * currentSwayScale
+	setJointOffset(r.rootJoint, CFrame.new(shiftX, bob, 0) * CFrame.Angles(0, hipYaw, tiltZ))
+
+	-- ─── WAIST ─────────────────────────────────────────────────────
+	local targetLeanZ = -rightDot * WAIST_LEAN_STRAFE
+	local targetLeanX = if isBackward then -dirForward * WAIST_LEAN_BACK else 0
+	leanZ = expSmooth(leanZ, targetLeanZ, LEAN_SMOOTH, dt)
+	leanX = expSmooth(leanX, targetLeanX, LEAN_SMOOTH, dt)
+
+	local counterYaw = -sinL * WAIST_COUNTER_YAW * bi
+	local breathX = 0
+	if bi < 0.1 then
+		breathX = math.sin(os.clock() * BREATH_HZ * math.pi * 2) * BREATH_AMOUNT
 	end
+	setJointOffset(r.waist, CFrame.Angles(leanX + breathX, counterYaw, leanZ))
 
-	-- Root bob during override (non-accumulative)
-	if needsOverride then
-		local sSpeed = if isStrafing then STRAFE_STEP_SPEED else BACKSTEP_SPEED
-		local bobY = math.sin(tick() * sSpeed * 2) * 0.04 * currentIntensity
-		if joints.Waist then
-			local bobOffset = CFrame.new(0, bobY, 0)
-			local baseTransform = joints.Waist.Transform * lastWaistOffset:Inverse()
-			local composedOffset = lastWaistOffset * bobOffset
-			joints.Waist.Transform = baseTransform * composedOffset
-		end
-	end
+	-- ─── NECK ──────────────────────────────────────────────────────
+	local neckYaw = sinL * WAIST_COUNTER_YAW * NECK_COUNTER * bi
+	local neckBob = cosDouble * NECK_BOB * bi
+	setJointOffset(r.neck, CFrame.Angles(-leanX * NECK_COUNTER + neckBob, neckYaw, -leanZ * NECK_COUNTER))
 
-	-- Apply gaits
-	local time = tick()
-	if isStrafing and currentIntensity > 0.1 then
-		applyStrafeGait(time, currentRightDot, currentIntensity)
-	elseif isBackstepping and currentIntensity > 0.1 then
-		applyBackstepGait(time, currentIntensity)
-	else
-		resetGaitTransforms()
-	end
-end
+	-- ─── ARMS (additive over Animate's default anim) ───────────────
+	local lSwing = sinR * ARM_SWING * bi * armScale
+	local rSwing = sinL * ARM_SWING * bi * armScale
+	setJointOffset(r.leftShoulder, CFrame.Angles(lSwing, 0, sinR * ARM_SIDE * bi))
+	setJointOffset(r.rightShoulder, CFrame.Angles(rSwing, 0, -sinL * ARM_SIDE * bi))
 
--- ═══════════════════════════════════════════════════════════
--- LIFECYCLE
--- ═══════════════════════════════════════════════════════════
+	-- ─── ELBOWS ────────────────────────────────────────────────────
+	setJointOffset(r.leftElbow, CFrame.Angles(0, 0, 0))
+	setJointOffset(r.rightElbow, CFrame.Angles(0, 0, 0))
 
-local function onCharacterAdded(character)
-	character:WaitForChild("Humanoid", 10)
-	character:WaitForChild("HumanoidRootPart", 10)
-	task.wait(0.2)
-
-	cacheJoints(character)
-	lastWaistOffset = CFrame.identity
-	lastNeckOffset = CFrame.identity
-
-	if joints.Waist then
-		print("ProceduralAnimController: R15 joints cached successfully")
-	else
-		warn("ProceduralAnimController: Could not find R15 joints — procedural anim disabled")
+	-- ─── DEBUG ─────────────────────────────────────────────────────
+	local now = os.clock()
+	if now - lastDebugTime > DEBUG_INTERVAL then
+		lastDebugTime = now
+		print(
+			string.format(
+				"[DEBUG] moving=%s spd=%.1f bi=%.3f fwd=%.2f right=%.2f",
+				tostring(moving),
+				planarSpeed,
+				bi,
+				forwardDot,
+				rightDot
+			)
+		)
 	end
 end
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- PUBLIC API
+-- ═══════════════════════════════════════════════════════════════════════════
 
 function ProceduralAnimController.Start()
-	print("ProceduralAnimController started")
+	print("ProceduralAnimController started (Hybrid: Roblox strafe + C0 overlay)")
 
 	if player.Character then
-		task.spawn(onCharacterAdded, player.Character)
+		task.spawn(setupRig, player.Character)
 	end
-
-	player.CharacterAdded:Connect(function(char)
-		clearJoints()
-		onCharacterAdded(char)
+	player.CharacterAdded:Connect(function(character)
+		setupRig(character)
 	end)
 
-	-- Use Camera.Value + 10 to run VERY late, well after the Animator
-	RunService:BindToRenderStep(RENDER_STEP_NAME, Enum.RenderPriority.Camera.Value + 10, onRenderStepped)
+	if heartbeatConn then
+		heartbeatConn:Disconnect()
+	end
+	heartbeatConn = RunService.Heartbeat:Connect(updateFrame)
 end
 
 function ProceduralAnimController.Stop()
-	RunService:UnbindFromRenderStep(RENDER_STEP_NAME)
-	clearJoints()
-	lastWaistOffset = CFrame.identity
-	lastNeckOffset = CFrame.identity
-	currentLeanZ = 0
-	currentLeanX = 0
-	currentRightDot = 0
-	currentForwardDot = 0
-	currentIntensity = 0
+	if heartbeatConn then
+		heartbeatConn:Disconnect()
+		heartbeatConn = nil
+	end
+	teardownRig()
 end
 
 return ProceduralAnimController

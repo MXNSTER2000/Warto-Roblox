@@ -8,7 +8,7 @@ local MovementController = {}
 local player = Players.LocalPlayer
 
 -- Speed Configuration
-local BASE_SPEED = 16
+local BASE_SPEED = 8
 local STRAFE_SPEED_MULT = 0.75
 local BACKSTEP_SPEED_MULT = 0.6
 
@@ -18,7 +18,7 @@ local STRAFE_THRESHOLD = 0.5
 local FORWARD_CLEAR_THRESHOLD = 0.3
 
 -- Rotation smoothing
-local ROTATION_SPEED = 15 -- Higher = snappier rotation toward camera
+local ROTATION_SPEED = 8 -- Higher = snappier rotation toward camera
 
 local ACTION_DISABLE_JUMP = "DisableJump"
 
@@ -102,6 +102,10 @@ local function onCharacterAdded(character)
 	local humanoid = character:WaitForChild("Humanoid", 10)
 	if not humanoid then
 		return
+	end
+
+	if not character:FindFirstChild("Animate") then
+		warn("MovementController: Animate script not found on character; locomotion can appear as sliding")
 	end
 
 	disableJump(humanoid)

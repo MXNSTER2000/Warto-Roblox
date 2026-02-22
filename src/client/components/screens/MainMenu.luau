@@ -17,8 +17,9 @@ local MenuStyledText = require(script.Parent.Parent.ui.MenuStyledText)
 
 local function MainMenu(props)
 	local localPlayer = Players.LocalPlayer
-	local currentPage, setCurrentPage = React.useState("Splash")
-	local isPlaying, setIsPlaying = React.useState(false)
+	-- DEV: Skip menu for fast testing (revert "Splash" / false for production)
+	local currentPage, setCurrentPage = React.useState("Menu")
+	local isPlaying, setIsPlaying = React.useState(true)
 	local isLoading, setIsLoading = React.useState(false) -- Loading State
 	local inGamePage, setInGamePage = React.useState("None") -- "None", "Paused", "Settings", "Inventory"
 	local selectedEpisode, setSelectedEpisode = React.useState("EPISODE 1: THE ARRIVAL")
