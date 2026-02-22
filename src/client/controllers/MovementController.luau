@@ -11,6 +11,13 @@ local player = Players.LocalPlayer
 local BASE_SPEED = 8
 local STRAFE_SPEED_MULT = 0.75
 local BACKSTEP_SPEED_MULT = 0.6
+local SPRINT_SPEED_MULT = 1.55
+
+local currentSpeedMultiplier = 1
+local SPEED_SMOOTHING = 1.8 -- How fast the speed blends (lower = more gradual)
+
+-- Sprint Configuration
+local TIME_TO_SPRINT = 2.2
 
 -- Thresholds for direction detection (dot product)
 local BACKSTEP_THRESHOLD = -0.5
@@ -54,6 +61,29 @@ local function getSpeedMultiplier(moveDir: Vector3, lookVector: Vector3, rightVe
 	return 1
 end
 
+local isAiming = false
+local forwardMoveTime = 0
+local aimAnimTrack: AnimationTrack? = nil
+local AIM_ANIM_ID = "rbxassetid://75433928630842"
+local ProceduralAnimController = require(script.Parent.ProceduralAnimController)
+
+local function onAimAction(_actionName, inputState, _inputObject)
+	if inputState == Enum.UserInputState.Begin then
+		isAiming = true
+		ProceduralAnimController.SetAiming(true)
+		if aimAnimTrack then
+			aimAnimTrack:Play(0.2) -- 0.2s fade in
+		end
+	elseif inputState == Enum.UserInputState.End then
+		isAiming = false
+		ProceduralAnimController.SetAiming(false)
+		if aimAnimTrack then
+			aimAnimTrack:Stop(0.2) -- 0.2s fade out
+		end
+	end
+	return Enum.ContextActionResult.Pass
+end
+
 local function onHeartbeat(dt)
 	local character = player.Character
 	if not character then
@@ -87,15 +117,48 @@ local function onHeartbeat(dt)
 	local targetCFrame = CFrame.lookAt(currentCFrame.Position, currentCFrame.Position + flatLook)
 
 	-- Lerp rotation for smooth turning
-	local alpha = math.min(dt * ROTATION_SPEED, 1)
-	rootPart.CFrame = currentCFrame:Lerp(targetCFrame, alpha)
+	local rotateAlpha = math.min(dt * ROTATION_SPEED, 1)
+	rootPart.CFrame = currentCFrame:Lerp(targetCFrame, rotateAlpha)
 
 	-- Use camera-relative vectors for speed multiplier (since character now faces camera)
 	local cameraRight = Vector3.new(-cameraLook.Z, 0, cameraLook.X).Unit -- perpendicular on XZ
 	local moveDir = humanoid.MoveDirection
 
+	local forwardDot = moveDir:Dot(flatLook)
+	local rightDot = moveDir:Dot(cameraRight)
+
 	local multiplier = getSpeedMultiplier(moveDir, flatLook, cameraRight)
-	humanoid.WalkSpeed = BASE_SPEED * multiplier
+
+	-- Auto-sprint logic
+	local isMovingForwardPure = (forwardDot > FORWARD_CLEAR_THRESHOLD)
+		and (math.abs(rightDot) < STRAFE_THRESHOLD)
+		and (moveDir.Magnitude >= 0.01)
+
+	if isMovingForwardPure and not isAiming then
+		forwardMoveTime = math.min(forwardMoveTime + dt, TIME_TO_SPRINT)
+	else
+		-- If we stop moving forward pure, smoothly lose sprint momentum
+		forwardMoveTime = math.max(forwardMoveTime - (dt * 2), 0)
+	end
+
+	-- Apply aim speed overrides
+	local targetMultiplier = multiplier
+	if isAiming then
+		targetMultiplier = targetMultiplier * 0.95
+	else
+		-- Gradual sprint interpolation based on how long we've been moving forward
+		local sprintAlpha = math.clamp(forwardMoveTime / TIME_TO_SPRINT, 0, 1)
+
+		-- Use a slight ease-in curve for a heavier feel (alpha^2), or just use `sprintAlpha` for linear
+		local easedAlpha = sprintAlpha * sprintAlpha
+		targetMultiplier = targetMultiplier + (SPRINT_SPEED_MULT - targetMultiplier) * easedAlpha
+	end
+
+	-- Smooth out the overall speed changes (e.g., stopping or sudden turns)
+	local speedAlpha = 1 - math.exp(-SPEED_SMOOTHING * dt)
+	currentSpeedMultiplier += (targetMultiplier - currentSpeedMultiplier) * speedAlpha
+
+	humanoid.WalkSpeed = BASE_SPEED * currentSpeedMultiplier
 end
 
 local function onCharacterAdded(character)
@@ -121,6 +184,17 @@ local function onCharacterAdded(character)
 			humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
 		end
 	end)
+
+	-- Load custom animations
+	local animator = humanoid:FindFirstChildOfClass("Animator")
+	if animator then
+		local aimAnim = Instance.new("Animation")
+		aimAnim.AnimationId = AIM_ANIM_ID
+		aimAnimTrack = animator:LoadAnimation(aimAnim)
+		if aimAnimTrack then
+			aimAnimTrack.Priority = Enum.AnimationPriority.Action
+		end
+	end
 end
 
 function MovementController.Start()
@@ -132,6 +206,13 @@ function MovementController.Start()
 
 	player.CharacterAdded:Connect(onCharacterAdded)
 
+	ContextActionService:BindAction(
+		"CharacterAim",
+		onAimAction,
+		false,
+		Enum.UserInputType.MouseButton2,
+		Enum.KeyCode.ButtonL2
+	)
 	heartbeatConnection = RunService.Heartbeat:Connect(onHeartbeat)
 end
 

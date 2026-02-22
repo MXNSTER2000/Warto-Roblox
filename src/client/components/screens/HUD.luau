@@ -1,5 +1,6 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local ContextActionService = game:GetService("ContextActionService")
 local Packages = ReplicatedStorage.Packages
 local React = require(Packages.react)
@@ -45,6 +46,27 @@ local function HUD()
 	React.useEffect(function()
 		local connection = player:GetPropertyChangedSignal("CameraMode"):Connect(function()
 			setIsFirstPerson(player.CameraMode == Enum.CameraMode.LockFirstPerson)
+		end)
+
+		return function()
+			connection:Disconnect()
+		end
+	end, {})
+
+	-- Debug Stats Hook
+	local debugText, setDebugText = React.useState("Debug Info")
+	React.useEffect(function()
+		local connection = RunService.Heartbeat:Connect(function()
+			local character = player.Character
+			if character then
+				local humanoid = character:FindFirstChildOfClass("Humanoid")
+				local rootPart = character:FindFirstChild("HumanoidRootPart")
+				if humanoid and rootPart then
+					local speed = string.format("%.2f", humanoid.WalkSpeed)
+					local vel = string.format("%.2f", rootPart.AssemblyLinearVelocity.Magnitude)
+					setDebugText(`WalkSpeed: {speed}\nVelocity: {vel}`)
+				end
+			end
 		end)
 
 		return function()
@@ -119,6 +141,20 @@ local function HUD()
 				BackgroundTransparency = 0.8 + (health * 0.2),
 				BorderSizePixel = 0,
 			}),
+		}),
+
+		-- Debug Stats Overlay (Top Left)
+		DebugOverlay = React.createElement("TextLabel", {
+			Size = UDim2.fromOffset(200, 100),
+			Position = UDim2.fromOffset(10, 60), -- Moved down to avoid Roblox HUD
+			BackgroundTransparency = 1,
+			Text = debugText,
+			TextColor3 = Color3.fromRGB(0, 255, 0),
+			TextSize = 14,
+			Font = Enum.Font.Code,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			TextStrokeTransparency = 0.5,
 		}),
 
 		-- Compass Strip (Top Center - PUBG Style)
@@ -262,7 +298,10 @@ local function HUD()
 					Gradient = React.createElement("UIGradient", {
 						Color = ColorSequence.new({
 							ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
-							ColorSequenceKeypoint.new(1, health > 0.3 and Color3.fromRGB(200, 200, 200) or Color3.fromRGB(255, 50, 50)),
+							ColorSequenceKeypoint.new(
+								1,
+								health > 0.3 and Color3.fromRGB(200, 200, 200) or Color3.fromRGB(255, 50, 50)
+							),
 						}),
 					}),
 				}),
@@ -320,7 +359,7 @@ local function HUD()
 					Transparency = 0.8,
 					Thickness = 1,
 				}),
-				
+
 				Icon = React.createElement("TextLabel", {
 					Text = "🔦",
 					Size = UDim2.fromScale(0.2, 1),

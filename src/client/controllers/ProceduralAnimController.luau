@@ -57,7 +57,10 @@ local ARM_STRAFE_MULT = 0.3
 
 -- Idle breathing
 local BREATH_HZ = 0.2
-local BREATH_AMOUNT = math.rad(0.6)
+local BREATH_AMOUNT = math.rad(2)
+
+-- Aiming
+local AIM_SMOOTH = 12
 
 -- ═══════════════════════════════════════════════════════════════════════════
 -- TYPES & STATE
@@ -89,6 +92,8 @@ local bodyIntensity = 0
 local leanZ = 0
 local leanX = 0
 local currentSwayScale = 1
+local isAiming = false
+local aimWeight = 0
 
 local function zeroState()
 	phase = 0
@@ -96,6 +101,8 @@ local function zeroState()
 	leanZ = 0
 	leanX = 0
 	currentSwayScale = 1
+	isAiming = false
+	aimWeight = 0
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════
@@ -307,15 +314,43 @@ local function updateFrame(dt: number)
 	local neckBob = cosDouble * NECK_BOB * bi
 	setJointOffset(r.neck, CFrame.Angles(-leanX * NECK_COUNTER + neckBob, neckYaw, -leanZ * NECK_COUNTER))
 
+	-- ─── AIMING BLEND ──────────────────────────────────────────────
+	local targetAim = if isAiming then 1 else 0
+	aimWeight = expSmooth(aimWeight, targetAim, AIM_SMOOTH, dt)
+	local invAim = 1 - aimWeight
+
 	-- ─── ARMS (additive over Animate's default anim) ───────────────
-	local lSwing = sinR * ARM_SWING * bi * armScale
-	local rSwing = sinL * ARM_SWING * bi * armScale
-	setJointOffset(r.leftShoulder, CFrame.Angles(lSwing, 0, sinR * ARM_SIDE * bi))
-	setJointOffset(r.rightShoulder, CFrame.Angles(rSwing, 0, -sinL * ARM_SIDE * bi))
+	-- invAim fades out the procedural arm swing so it doesn't fight the aiming animation
+	local lSwing = sinR * ARM_SWING * bi * armScale * invAim
+	local rSwing = sinL * ARM_SWING * bi * armScale * invAim
+
+	local swingLShoulder = CFrame.Angles(lSwing, 0, sinR * ARM_SIDE * bi * invAim)
+	local swingRShoulder = CFrame.Angles(rSwing, 0, -sinL * ARM_SIDE * bi * invAim)
+
+	setJointOffset(r.leftShoulder, swingLShoulder)
+	setJointOffset(r.rightShoulder, swingRShoulder)
 
 	-- ─── ELBOWS ────────────────────────────────────────────────────
-	setJointOffset(r.leftElbow, CFrame.Angles(0, 0, 0))
-	setJointOffset(r.rightElbow, CFrame.Angles(0, 0, 0))
+	setJointOffset(r.leftElbow, CFrame.new())
+	setJointOffset(r.rightElbow, CFrame.new())
+
+	-- ─── CANCEL DEFAULT ARM SWING ─────────────────────────────────
+	-- Overwrite the Animate script's Transform completely so the arms stay steady when aiming
+	if aimWeight > 0.001 then
+		local zeroCF = CFrame.new()
+		if r.leftShoulder then
+			r.leftShoulder.motor.Transform = r.leftShoulder.motor.Transform:Lerp(zeroCF, aimWeight)
+		end
+		if r.rightShoulder then
+			r.rightShoulder.motor.Transform = r.rightShoulder.motor.Transform:Lerp(zeroCF, aimWeight)
+		end
+		if r.leftElbow then
+			r.leftElbow.motor.Transform = r.leftElbow.motor.Transform:Lerp(zeroCF, aimWeight)
+		end
+		if r.rightElbow then
+			r.rightElbow.motor.Transform = r.rightElbow.motor.Transform:Lerp(zeroCF, aimWeight)
+		end
+	end
 
 	-- ─── DEBUG ─────────────────────────────────────────────────────
 	local now = os.clock()
@@ -323,12 +358,13 @@ local function updateFrame(dt: number)
 		lastDebugTime = now
 		print(
 			string.format(
-				"[DEBUG] moving=%s spd=%.1f bi=%.3f fwd=%.2f right=%.2f",
+				"[DEBUG] moving=%s spd=%.1f bi=%.3f fwd=%.2f right=%.2f aim=%.2f",
 				tostring(moving),
 				planarSpeed,
 				bi,
 				forwardDot,
-				rightDot
+				rightDot,
+				aimWeight
 			)
 		)
 	end
@@ -360,6 +396,15 @@ function ProceduralAnimController.Stop()
 		heartbeatConn = nil
 	end
 	teardownRig()
+end
+
+function ProceduralAnimController.SetAiming(aiming: boolean)
+	isAiming = aiming
+	if aiming then
+		print("ProceduralAnimController: Aiming ON")
+	else
+		print("ProceduralAnimController: Aiming OFF")
+	end
 end
 
 return ProceduralAnimController

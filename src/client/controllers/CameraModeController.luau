@@ -9,7 +9,7 @@ local player = Players.LocalPlayer
 local ACTION_NAME = "ToggleCameraMode"
 
 local RE_CAMERA_OFFSET = Vector3.new(2, 0.5, 0) -- Right shoulder offset (Normal)
-local AIM_CAMERA_OFFSET = Vector3.new(1, 0.5, 0) -- Tighter shoulder offset (Aiming)
+local AIM_CAMERA_OFFSET = Vector3.new(1.5, 0.5, 0) -- Tighter shoulder offset (Aiming)
 local DEFAULT_CAMERA_OFFSET = Vector3.new(0, 0, 0)
 
 local function isFirstPersonMode()
