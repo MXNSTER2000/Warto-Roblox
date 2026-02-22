@@ -57,9 +57,39 @@ local currentLeanX = 0
 local currentRightDot = 0
 local currentForwardDot = 0
 local currentIntensity = 0
-local joints = {}
+type JointMap = {
+	Waist: Motor6D?,
+	Neck: Motor6D?,
+	RightShoulder: Motor6D?,
+	LeftShoulder: Motor6D?,
+	RightHip: Motor6D?,
+	LeftHip: Motor6D?,
+	RightKnee: Motor6D?,
+	LeftKnee: Motor6D?,
+	RightAnkle: Motor6D?,
+	LeftAnkle: Motor6D?,
+}
+
+local function emptyJoints(): JointMap
+	return {
+		Waist = nil,
+		Neck = nil,
+		RightShoulder = nil,
+		LeftShoulder = nil,
+		RightHip = nil,
+		LeftHip = nil,
+		RightKnee = nil,
+		LeftKnee = nil,
+		RightAnkle = nil,
+		LeftAnkle = nil,
+	}
+end
+
+local joints: JointMap = emptyJoints()
 local cachedAnimator: Animator? = nil
 local suppressedTracks: { [AnimationTrack]: number } = {}
+local lastWaistOffset = CFrame.identity
+local lastNeckOffset = CFrame.identity
 
 -- ═══════════════════════════════════════════════════════════
 -- HELPERS
@@ -94,6 +124,8 @@ local function cacheJoints(character: Model)
 	end
 end
 
+local resetGaitTransforms: () -> ()
+
 local function clearJoints()
 	-- Restore any suppressed tracks before clearing
 	for track, origWeight in pairs(suppressedTracks) do
@@ -102,12 +134,42 @@ local function clearJoints()
 		end
 	end
 	suppressedTracks = {}
-	joints = {}
+	resetGaitTransforms()
+	joints = emptyJoints()
 	cachedAnimator = nil
+	lastWaistOffset = CFrame.identity
+	lastNeckOffset = CFrame.identity
 end
 
 local function lerp(a: number, b: number, t: number): number
 	return a + (b - a) * t
+end
+
+resetGaitTransforms = function()
+	if joints.RightHip then
+		joints.RightHip.Transform = CFrame.identity
+	end
+	if joints.LeftHip then
+		joints.LeftHip.Transform = CFrame.identity
+	end
+	if joints.RightKnee then
+		joints.RightKnee.Transform = CFrame.identity
+	end
+	if joints.LeftKnee then
+		joints.LeftKnee.Transform = CFrame.identity
+	end
+	if joints.RightAnkle then
+		joints.RightAnkle.Transform = CFrame.identity
+	end
+	if joints.LeftAnkle then
+		joints.LeftAnkle.Transform = CFrame.identity
+	end
+	if joints.RightShoulder then
+		joints.RightShoulder.Transform = CFrame.identity
+	end
+	if joints.LeftShoulder then
+		joints.LeftShoulder.Transform = CFrame.identity
+	end
 end
 
 -- ═══════════════════════════════════════════════════════════
@@ -311,21 +373,29 @@ local function onRenderStepped(dt: number)
 	currentLeanX = lerp(currentLeanX, targetLeanX, smoothT)
 
 	if joints.Waist then
-		local existing = joints.Waist.Transform
-		joints.Waist.Transform = existing * CFrame.Angles(currentLeanX, 0, currentLeanZ)
+		local newOffset = CFrame.Angles(currentLeanX, 0, currentLeanZ)
+		local baseTransform = joints.Waist.Transform * lastWaistOffset:Inverse()
+		joints.Waist.Transform = baseTransform * newOffset
+		lastWaistOffset = newOffset
 	end
 
 	if joints.Neck then
-		local existing = joints.Neck.Transform
-		joints.Neck.Transform = existing
-			* CFrame.Angles(-currentLeanX * HEAD_STABILIZE, 0, -currentLeanZ * HEAD_STABILIZE)
+		local newOffset = CFrame.Angles(-currentLeanX * HEAD_STABILIZE, 0, -currentLeanZ * HEAD_STABILIZE)
+		local baseTransform = joints.Neck.Transform * lastNeckOffset:Inverse()
+		joints.Neck.Transform = baseTransform * newOffset
+		lastNeckOffset = newOffset
 	end
 
-	-- Root bob during override
+	-- Root bob during override (non-accumulative)
 	if needsOverride then
 		local sSpeed = if isStrafing then STRAFE_STEP_SPEED else BACKSTEP_SPEED
 		local bobY = math.sin(tick() * sSpeed * 2) * 0.04 * currentIntensity
-		joints.Waist.Transform = joints.Waist.Transform * CFrame.new(0, bobY, 0)
+		if joints.Waist then
+			local bobOffset = CFrame.new(0, bobY, 0)
+			local baseTransform = joints.Waist.Transform * lastWaistOffset:Inverse()
+			local composedOffset = lastWaistOffset * bobOffset
+			joints.Waist.Transform = baseTransform * composedOffset
+		end
 	end
 
 	-- Apply gaits
@@ -334,6 +404,8 @@ local function onRenderStepped(dt: number)
 		applyStrafeGait(time, currentRightDot, currentIntensity)
 	elseif isBackstepping and currentIntensity > 0.1 then
 		applyBackstepGait(time, currentIntensity)
+	else
+		resetGaitTransforms()
 	end
 end
 
@@ -347,6 +419,8 @@ local function onCharacterAdded(character)
 	task.wait(0.2)
 
 	cacheJoints(character)
+	lastWaistOffset = CFrame.identity
+	lastNeckOffset = CFrame.identity
 
 	if joints.Waist then
 		print("ProceduralAnimController: R15 joints cached successfully")
@@ -374,6 +448,8 @@ end
 function ProceduralAnimController.Stop()
 	RunService:UnbindFromRenderStep(RENDER_STEP_NAME)
 	clearJoints()
+	lastWaistOffset = CFrame.identity
+	lastNeckOffset = CFrame.identity
 	currentLeanZ = 0
 	currentLeanX = 0
 	currentRightDot = 0
