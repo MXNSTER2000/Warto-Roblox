@@ -24,6 +24,8 @@ local BACKSTEP_THRESHOLD = -0.5
 local STRAFE_THRESHOLD = 0.5
 local FORWARD_CLEAR_THRESHOLD = 0.3
 
+local currentMoveVelocity = Vector3.zero
+
 -- Rotation smoothing
 local ROTATION_SPEED = 8 -- Higher = snappier rotation toward camera
 
@@ -158,7 +160,77 @@ local function onHeartbeat(dt)
 	local speedAlpha = 1 - math.exp(-SPEED_SMOOTHING * dt)
 	currentSpeedMultiplier += (targetMultiplier - currentSpeedMultiplier) * speedAlpha
 
+	-- Apply physical inertia / deceleration to the actual movement
+	-- When `moveDir` goes to Vector3.zero, we don't immediately stop.
+	if moveDir.Magnitude > 0 then
+		currentMoveVelocity = currentMoveVelocity:Lerp(moveDir, dt * 8) -- Accelerate quickly
+	else
+		currentMoveVelocity = currentMoveVelocity:Lerp(Vector3.zero, dt * 5) -- Decelerate smoothly
+	end
+
+	-- Prevent micro-drifting when completely stopped
+	if currentMoveVelocity.Magnitude < 0.05 then
+		currentMoveVelocity = Vector3.zero
+	end
+
 	humanoid.WalkSpeed = BASE_SPEED * currentSpeedMultiplier
+	humanoid:Move(currentMoveVelocity, false)
+end
+
+local function createPlaceholderGun(character)
+	local rightHand = character:WaitForChild("RightHand", 5)
+	if not rightHand then
+		return
+	end
+
+	-- Create main model
+	local gunModel = Instance.new("Model")
+	gunModel.Name = "PlaceholderGun"
+
+	-- Slide / Upper part (Laras Atas)
+	local slide = Instance.new("Part")
+	slide.Name = "Slide"
+	slide.Size = Vector3.new(0.3, 0.35, 1.4)
+	slide.Color = Color3.fromRGB(150, 150, 150) -- Lighter grey
+	slide.Material = Enum.Material.Metal
+	slide.CanCollide = false
+	slide.Massless = true
+	slide.Parent = gunModel
+
+	-- Grip (Gagang)
+	local grip = Instance.new("Part")
+	grip.Name = "Grip"
+	grip.Size = Vector3.new(0.25, 0.7, 0.4)
+	grip.Color = Color3.fromRGB(20, 20, 20) -- Black
+	grip.Material = Enum.Material.Plastic
+	grip.CanCollide = false
+	grip.Massless = true
+	grip.Parent = gunModel
+
+	-- Position grip relative to slide (bentuk huruf L)
+	grip.CFrame = slide.CFrame * CFrame.new(0, -0.4, 0.45) * CFrame.Angles(math.rad(15), 0, 0)
+
+	-- Weld grip to slide
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = slide
+	weld.Part1 = grip
+	weld.Parent = slide
+
+	gunModel.Parent = character
+
+	-- Attach to hand
+	-- We offset the slide forward and up so the grip sits nicely in the palm
+	local rightGrip = rightHand:FindFirstChild("RightGripAttachment")
+	if rightGrip then
+		slide.CFrame = rightHand.CFrame * rightGrip.CFrame * CFrame.new(0, 0.4, -0.4)
+	else
+		slide.CFrame = rightHand.CFrame * CFrame.new(0, 0.1, -0.6)
+	end
+
+	local handWeld = Instance.new("WeldConstraint")
+	handWeld.Part0 = rightHand
+	handWeld.Part1 = slide
+	handWeld.Parent = rightHand
 end
 
 local function onCharacterAdded(character)
@@ -195,6 +267,9 @@ local function onCharacterAdded(character)
 			aimAnimTrack.Priority = Enum.AnimationPriority.Action
 		end
 	end
+
+	-- Create placeholder weapon
+	createPlaceholderGun(character)
 end
 
 function MovementController.Start()

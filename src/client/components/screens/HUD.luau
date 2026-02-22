@@ -61,10 +61,25 @@ local function HUD()
 			if character then
 				local humanoid = character:FindFirstChildOfClass("Humanoid")
 				local rootPart = character:FindFirstChild("HumanoidRootPart")
+				local lowerTorso = character:FindFirstChild("LowerTorso")
+
 				if humanoid and rootPart then
 					local speed = string.format("%.2f", humanoid.WalkSpeed)
 					local vel = string.format("%.2f", rootPart.AssemblyLinearVelocity.Magnitude)
-					setDebugText(`WalkSpeed: {speed}\nVelocity: {vel}`)
+					local rotX = string.format("%.1f", rootPart.Orientation.X)
+					local rotY = string.format("%.1f", rootPart.Orientation.Y)
+					local rotZ = string.format("%.1f", rootPart.Orientation.Z)
+
+					local debugStr = `WalkSpeed: {speed}\nVelocity: {vel}\nRoot Rot: {rotX}, {rotY}, {rotZ}`
+
+					if lowerTorso then
+						local hipX = string.format("%.1f", lowerTorso.Orientation.X)
+						local hipY = string.format("%.1f", lowerTorso.Orientation.Y)
+						local hipZ = string.format("%.1f", lowerTorso.Orientation.Z)
+						debugStr ..= `\nHip Rot: {hipX}, {hipY}, {hipZ}`
+					end
+
+					setDebugText(debugStr)
 				end
 			end
 		end)

@@ -94,6 +94,7 @@ local leanX = 0
 local currentSwayScale = 1
 local isAiming = false
 local aimWeight = 0
+local lastMoveDir = Vector3.new(0, 0, 1)
 
 local function zeroState()
 	phase = 0
@@ -103,6 +104,7 @@ local function zeroState()
 	currentSwayScale = 1
 	isAiming = false
 	aimWeight = 0
+	lastMoveDir = Vector3.new(0, 0, 1)
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════
@@ -256,6 +258,11 @@ local function updateFrame(dt: number)
 	local speedRatio = math.clamp(planarSpeed / walkSpeed, 0, 1.35)
 	local moving = moveDir.Magnitude > 0.05 and planarSpeed > SPEED_DEAD_ZONE
 
+	-- Cache moveDir so when player stops pressing WASD, the lean/sway fades out smoothly instead of snapping to 0
+	if moveDir.Magnitude > 0.05 then
+		lastMoveDir = moveDir
+	end
+
 	local look = camera.CFrame.LookVector
 	local flatLook = Vector3.new(look.X, 0, look.Z)
 	if flatLook.Magnitude < 0.001 then
@@ -264,14 +271,15 @@ local function updateFrame(dt: number)
 	flatLook = flatLook.Unit
 	local flatRight = Vector3.new(-flatLook.Z, 0, flatLook.X)
 
-	local forwardDot = if moving then moveDir:Dot(flatLook) else 0
-	local rightDot = if moving then moveDir:Dot(flatRight) else 0
+	-- Use lastMoveDir so direction remains valid as we decelerate
+	local forwardDot = lastMoveDir:Dot(flatLook)
+	local rightDot = lastMoveDir:Dot(flatRight)
 
 	-- ─── STEP CYCLE ────────────────────────────────────────────────
 	local stepHz = STEP_HZ_MIN + (STEP_HZ_MAX - STEP_HZ_MIN) * math.clamp(speedRatio, 0, 1)
-	if moving then
-		phase = phase + dt * stepHz * math.pi * 2
-	end
+	-- ALWAYS advance phase so the animation never freezes mid-stride!
+	-- It will naturally settle into idle because bodyIntensity (bi) fades to 0 smoothly.
+	phase = phase + dt * stepHz * math.pi * 2
 
 	local sinL = math.sin(phase)
 	local sinR = math.sin(phase + math.pi)
@@ -296,9 +304,27 @@ local function updateFrame(dt: number)
 	local shiftX = sinL * HIP_LATERAL * bi * currentSwayScale
 	setJointOffset(r.rootJoint, CFrame.new(shiftX, bob, 0) * CFrame.Angles(0, hipYaw, tiltZ))
 
+	local targetAim = if isAiming then 1 else 0
+	aimWeight = expSmooth(aimWeight, targetAim, AIM_SMOOTH, dt)
+	local invAim = 1 - aimWeight
+
 	-- ─── WAIST ─────────────────────────────────────────────────────
-	local targetLeanZ = -rightDot * WAIST_LEAN_STRAFE
-	local targetLeanX = if isBackward then -dirForward * WAIST_LEAN_BACK else 0
+	-- Calculate camera pitch for up/down aiming
+	-- The LookVector Y comp ranges from -1 (looking straight down) to 1 (straight up)
+	-- We clamp it slightly below 1 to avoid math.asin domain errors (NaN) which cause severe jitter
+	local clampedY = math.clamp(look.Y, -0.99, 0.99)
+	local cameraPitch = math.asin(clampedY)
+
+	-- Only apply pitch if aiming
+	local targetAimPitch = if isAiming then cameraPitch * 0.75 else 0
+
+	-- Instead of local aimPitch resetting to 0 every frame, we use the global module variable
+	-- or we blend it smoothly using aimWeight since it's already smoothed!
+	local aimPitch = targetAimPitch * aimWeight
+
+	-- Multiply the target leans by `bi` so they smoothly return to upright when stopping
+	local targetLeanZ = -rightDot * WAIST_LEAN_STRAFE * bi
+	local targetLeanX = (if isBackward then -dirForward * WAIST_LEAN_BACK else 0) * bi
 	leanZ = expSmooth(leanZ, targetLeanZ, LEAN_SMOOTH, dt)
 	leanX = expSmooth(leanX, targetLeanX, LEAN_SMOOTH, dt)
 
@@ -307,17 +333,18 @@ local function updateFrame(dt: number)
 	if bi < 0.1 then
 		breathX = math.sin(os.clock() * BREATH_HZ * math.pi * 2) * BREATH_AMOUNT
 	end
-	setJointOffset(r.waist, CFrame.Angles(leanX + breathX, counterYaw, leanZ))
+
+	-- Apply movement lean, breath, and aiming pitch
+	setJointOffset(r.waist, CFrame.Angles(leanX + breathX + aimPitch, counterYaw, leanZ))
 
 	-- ─── NECK ──────────────────────────────────────────────────────
 	local neckYaw = sinL * WAIST_COUNTER_YAW * NECK_COUNTER * bi
 	local neckBob = cosDouble * NECK_BOB * bi
-	setJointOffset(r.neck, CFrame.Angles(-leanX * NECK_COUNTER + neckBob, neckYaw, -leanZ * NECK_COUNTER))
-
-	-- ─── AIMING BLEND ──────────────────────────────────────────────
-	local targetAim = if isAiming then 1 else 0
-	aimWeight = expSmooth(aimWeight, targetAim, AIM_SMOOTH, dt)
-	local invAim = 1 - aimWeight
+	-- We counter the aimPitch slightly so the head stays somewhat level
+	setJointOffset(
+		r.neck,
+		CFrame.Angles(-leanX * NECK_COUNTER + neckBob - (aimPitch * 0.5), neckYaw, -leanZ * NECK_COUNTER)
+	)
 
 	-- ─── ARMS (additive over Animate's default anim) ───────────────
 	-- invAim fades out the procedural arm swing so it doesn't fight the aiming animation
