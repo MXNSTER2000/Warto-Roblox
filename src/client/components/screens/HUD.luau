@@ -10,6 +10,7 @@ local CameraModeController = require(script.Parent.Parent.Parent.controllers.Cam
 local InteractionController = require(script.Parent.Parent.Parent.controllers.InteractionController)
 local RuntimeStateController = require(script.Parent.Parent.Parent.controllers.RuntimeStateController)
 local ToastController = require(script.Parent.Parent.Parent.controllers.ToastController)
+local WeaponController = require(script.Parent.Parent.Parent.controllers.WeaponController)
 local InventoryScreen = require(script.Parent.Parent.ui.Inventory.InventoryScreen)
 
 -- Mobile Controls Layout
@@ -34,6 +35,10 @@ local function HUD()
 	local showCrosshair = true
 	local toasts, setToasts = React.useState({})
 	local hasEscaped = runtimeState.Flags and runtimeState.Flags.SliceCompleted == true
+	local weaponLabel = runtimeState.EquippedWeaponId and "HANDGUN" or "UNARMED"
+	local ammoText = if runtimeState.EquippedWeaponId
+		then `{runtimeState.AmmoInMagazine}/{runtimeState.ReserveAmmo}`
+		else "--/--"
 	local toastElements = {}
 
 	-- UI State
@@ -142,8 +147,8 @@ local function HUD()
 			return Enum.ContextActionResult.Pass
 		end
 
-		-- Bind 'I' for Inventory (Sinks Zoom In)
-		ContextActionService:BindAction("ToggleInventory", handleInput, false, Enum.KeyCode.I)
+		-- Bind 'B' for Inventory (Sinks Zoom In)
+		ContextActionService:BindAction("ToggleInventory", handleInput, false, Enum.KeyCode.B)
 		-- Bind 'O' just to Sink Zoom Out
 		ContextActionService:BindAction("DisableZoom", handleInput, false, Enum.KeyCode.O)
 
@@ -385,7 +390,7 @@ local function HUD()
 			}, {
 				UICorner = React.createElement("UICorner", { CornerRadius = UDim.new(0, 4) }),
 				Keybind = not isMobile and React.createElement("TextLabel", {
-					Text = "I",
+					Text = "B",
 					Size = UDim2.fromScale(0.4, 0.4),
 					Position = UDim2.fromScale(0.8, 0),
 					BackgroundColor3 = Color3.fromRGB(255, 255, 255),
@@ -563,6 +568,55 @@ local function HUD()
 			}),
 		}),
 
+		WeaponReadout = React.createElement("Frame", {
+			AnchorPoint = Vector2.new(1, 1),
+			Position = UDim2.fromScale(0.82, 0.95),
+			Size = UDim2.fromOffset(160, 76),
+			BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+			BackgroundTransparency = 0.45,
+			BorderSizePixel = 0,
+			Visible = not isInventoryOpen and not hasEscaped,
+		}, {
+			UICorner = React.createElement("UICorner", {
+				CornerRadius = UDim.new(0, 6),
+			}),
+			Stroke = React.createElement("UIStroke", {
+				Color = Color3.fromRGB(170, 170, 170),
+				Transparency = 0.65,
+				Thickness = 1,
+			}),
+			WeaponName = React.createElement("TextLabel", {
+				Size = UDim2.new(1, -16, 0, 24),
+				Position = UDim2.fromOffset(8, 8),
+				BackgroundTransparency = 1,
+				Text = weaponLabel,
+				TextColor3 = Color3.fromRGB(210, 210, 210),
+				Font = Enum.Font.Bodoni,
+				TextSize = 18,
+				TextXAlignment = Enum.TextXAlignment.Left,
+			}),
+			Ammo = React.createElement("TextLabel", {
+				Size = UDim2.new(1, -16, 0, 28),
+				Position = UDim2.fromOffset(8, 28),
+				BackgroundTransparency = 1,
+				Text = ammoText,
+				TextColor3 = Color3.fromRGB(245, 235, 210),
+				Font = Enum.Font.Bodoni,
+				TextSize = 28,
+				TextXAlignment = Enum.TextXAlignment.Left,
+			}),
+			ReloadHint = React.createElement("TextLabel", {
+				Size = UDim2.new(1, -16, 0, 18),
+				Position = UDim2.fromOffset(8, 54),
+				BackgroundTransparency = 1,
+				Text = runtimeState.IsReloading and "RELOADING..." or "LMB FIRE   R RELOAD",
+				TextColor3 = runtimeState.IsReloading and Color3.fromRGB(255, 190, 120) or Color3.fromRGB(145, 145, 145),
+				Font = Enum.Font.Bodoni,
+				TextSize = 14,
+				TextXAlignment = Enum.TextXAlignment.Left,
+			}),
+		}),
+
 		-- Mobile Controls Container (Reduced to just Interact/Attack)
 		MobileControls = (isMobile and not isInventoryOpen) and React.createElement("Frame", {
 			Size = UDim2.fromScale(1, 1),
@@ -592,6 +646,28 @@ local function HUD()
 					UIStroke = React.createElement("UIStroke", {
 						Color = Color3.fromRGB(200, 200, 200),
 						Transparency = 0.5,
+						Thickness = 3,
+					}),
+					UICorner = React.createElement("UICorner", { CornerRadius = UDim.new(1, 0) }),
+				}),
+				AttackBtn = React.createElement("TextButton", {
+					Text = "✦",
+					Size = UDim2.fromOffset(72, 72),
+					Position = UDim2.fromScale(0.65, 0.68),
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					BackgroundColor3 = Color3.fromRGB(35, 18, 18),
+					BackgroundTransparency = 0.35,
+					TextColor3 = Color3.fromRGB(255, 230, 210),
+					TextSize = 34,
+					Font = Enum.Font.Bodoni,
+					AutoButtonColor = true,
+					[React.Event.Activated] = function()
+						WeaponController.Fire()
+					end,
+				}, {
+					UIStroke = React.createElement("UIStroke", {
+						Color = Color3.fromRGB(230, 180, 150),
+						Transparency = 0.4,
 						Thickness = 3,
 					}),
 					UICorner = React.createElement("UICorner", { CornerRadius = UDim.new(1, 0) }),

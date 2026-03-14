@@ -60,6 +60,9 @@ InventoryController.Start()
 local ToastController = require(script.controllers.ToastController)
 ToastController.Start()
 
+local WeaponController = require(script.controllers.WeaponController)
+WeaponController.Start()
+
 local root = ReactRoblox.createRoot(handle)
 
 root:render(React.createElement(MainMenu, {

@@ -92,6 +92,21 @@ function PlayerStateService.SetPrompt(player: Player, prompt)
 	})
 end
 
+function PlayerStateService.SetWeaponState(
+	player: Player,
+	equippedWeaponId: string?,
+	ammoInMagazine: number,
+	reserveAmmo: number,
+	isReloading: boolean?
+)
+	return PlayerStateService.UpdateState(player, {
+		EquippedWeaponId = equippedWeaponId,
+		AmmoInMagazine = ammoInMagazine,
+		ReserveAmmo = reserveAmmo,
+		IsReloading = isReloading == true,
+	})
+end
+
 function PlayerStateService.GetFlag(player: Player, flagName: string): boolean?
 	local currentState = playerStates[player]
 	if not currentState then

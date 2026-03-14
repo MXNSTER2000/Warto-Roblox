@@ -40,8 +40,8 @@ local function MainMenu(props)
 		end
 
 		local connection = UserInputService.InputBegan:Connect(function(input, gameProcessed)
-			-- Allow I and Tab even if game processed (to override core controls like Zoom/PlayerList)
-			if gameProcessed and input.KeyCode ~= Enum.KeyCode.I and input.KeyCode ~= Enum.KeyCode.Tab then
+			-- Allow B and Tab even if game processed (to override core controls like Zoom/PlayerList)
+			if gameProcessed and input.KeyCode ~= Enum.KeyCode.B and input.KeyCode ~= Enum.KeyCode.Tab then
 				return
 			end
 
@@ -54,7 +54,7 @@ local function MainMenu(props)
 					end
 					return prev
 				end)
-			elseif input.KeyCode == Enum.KeyCode.Tab or input.KeyCode == Enum.KeyCode.I then
+			elseif input.KeyCode == Enum.KeyCode.Tab or input.KeyCode == Enum.KeyCode.B then
 				setInGamePage(function(prev)
 					if prev == "None" then
 						return "Inventory"

@@ -5,6 +5,7 @@ local Remotes = require(ReplicatedStorage.Shared.network.Remotes)
 local SaveService = require(script.Parent.SaveService)
 local PlayerStateService = require(script.Parent.PlayerStateService)
 local InventoryService = require(script.Parent.InventoryService)
+local WeaponService = require(script.Parent.WeaponService)
 local ObjectiveService = require(script.Parent.ObjectiveService)
 local InteractionService = require(script.Parent.InteractionService)
 local ProceduralTestWorldService = require(script.Parent.ProceduralTestWorldService)
@@ -16,6 +17,7 @@ local orderedServices = {
 	{ Name = "SaveService", Module = SaveService },
 	{ Name = "PlayerStateService", Module = PlayerStateService },
 	{ Name = "InventoryService", Module = InventoryService },
+	{ Name = "WeaponService", Module = WeaponService },
 	{ Name = "ObjectiveService", Module = ObjectiveService },
 	{ Name = "InteractionService", Module = InteractionService },
 	{ Name = "ProceduralTestWorldService", Module = ProceduralTestWorldService },

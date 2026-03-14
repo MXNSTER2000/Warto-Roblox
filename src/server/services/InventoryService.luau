@@ -59,6 +59,23 @@ local ITEM_LIBRARY = {
 		Size = { Width = 1, Height = 1 },
 		IsKeyItem = true,
 	},
+	[ItemIds.HANDGUN] = {
+		Id = ItemIds.HANDGUN,
+		Name = "Handgun",
+		Description = "A standard sidearm with manageable recoil.",
+		Image = "",
+		Category = "weapon",
+		Size = { Width = 2, Height = 2 },
+		IsKeyItem = true,
+	},
+	[ItemIds.HANDGUN_AMMO] = {
+		Id = ItemIds.HANDGUN_AMMO,
+		Name = "Handgun Ammo",
+		Description = "Reserve rounds for the handgun.",
+		Image = "",
+		Category = "ammo",
+		Size = { Width = 1, Height = 1 },
+	},
 }
 
 local function cloneTable<T>(input: T): T
@@ -151,17 +168,34 @@ function InventoryService.Init(context)
 	local function createInventoryForPlayer(player: Player)
 		playerInventories[player] = {
 			{
+				Id = ItemIds.HANDGUN,
+				Name = ITEM_LIBRARY[ItemIds.HANDGUN].Name,
+				Description = ITEM_LIBRARY[ItemIds.HANDGUN].Description,
+				Image = ITEM_LIBRARY[ItemIds.HANDGUN].Image,
+				Category = ITEM_LIBRARY[ItemIds.HANDGUN].Category,
+				Size = cloneTable(ITEM_LIBRARY[ItemIds.HANDGUN].Size),
+				Position = { X = 1, Y = 1 },
+				Rotation = 0,
+				IsKeyItem = ITEM_LIBRARY[ItemIds.HANDGUN].IsKeyItem,
+			},
+			{
 				Id = ItemIds.HERB,
 				Name = ITEM_LIBRARY[ItemIds.HERB].Name,
 				Description = ITEM_LIBRARY[ItemIds.HERB].Description,
 				Image = ITEM_LIBRARY[ItemIds.HERB].Image,
 				Category = ITEM_LIBRARY[ItemIds.HERB].Category,
 				Size = cloneTable(ITEM_LIBRARY[ItemIds.HERB].Size),
-				Position = { X = 1, Y = 1 },
+				Position = { X = 3, Y = 1 },
 				Rotation = 0,
 				IsKeyItem = ITEM_LIBRARY[ItemIds.HERB].IsKeyItem,
 			},
 		}
+
+		local weaponService = services and services.WeaponService
+		if weaponService and weaponService.InitializePlayerWeaponState then
+			weaponService.InitializePlayerWeaponState(player)
+		end
+
 		pushInventory(player)
 	end
 
@@ -203,6 +237,18 @@ function InventoryService.AddItemById(player: Player, itemId: string)
 	local definition = ITEM_LIBRARY[itemId]
 	if not definition then
 		return false
+	end
+
+	local weaponService = services and services.WeaponService
+	if itemId == ItemIds.HANDGUN_AMMO and weaponService and weaponService.AddReserveAmmo then
+		local added = weaponService.AddReserveAmmo(player, 12)
+		if added then
+			toastRemote:FireClient(player, {
+				Message = "Acquired Handgun Ammo",
+				Variant = "success",
+			})
+		end
+		return added
 	end
 
 	local items = playerInventories[player] or {}

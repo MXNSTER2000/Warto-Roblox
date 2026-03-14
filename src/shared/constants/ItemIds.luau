@@ -4,6 +4,8 @@ local ItemIds = {
 	FUSE = "ITEM_FUSE",
 	HERB = "ITEM_HERB",
 	NOTE_01 = "ITEM_NOTE_01",
+	HANDGUN = "ITEM_HANDGUN",
+	HANDGUN_AMMO = "ITEM_HANDGUN_AMMO",
 }
 
 return ItemIds

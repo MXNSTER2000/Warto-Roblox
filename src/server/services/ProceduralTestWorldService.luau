@@ -78,6 +78,32 @@ function ProceduralTestWorldService.Init(_context)
 	floor.Parent = folder
 
 	createInteractable(folder, {
+		Name = "AmmoPickupNorth",
+		InteractionId = "PICKUP_HANDGUN_AMMO_NORTH",
+		InteractionType = "Pickup",
+		PromptText = "Take handgun ammo",
+		GrantedItemId = ItemIds.HANDGUN_AMMO,
+		DestroyOnInteract = true,
+		ClearPromptOnInteract = true,
+		Size = Vector3.new(2, 2, 2),
+		Position = Vector3.new(-12, 2, -10),
+		Color = Color3.fromRGB(200, 180, 60),
+	})
+
+	createInteractable(folder, {
+		Name = "AmmoPickupSouth",
+		InteractionId = "PICKUP_HANDGUN_AMMO_SOUTH",
+		InteractionType = "Pickup",
+		PromptText = "Take handgun ammo",
+		GrantedItemId = ItemIds.HANDGUN_AMMO,
+		DestroyOnInteract = true,
+		ClearPromptOnInteract = true,
+		Size = Vector3.new(2, 2, 2),
+		Position = Vector3.new(8, 2, 10),
+		Color = Color3.fromRGB(200, 180, 60),
+	})
+
+	createInteractable(folder, {
 		Name = "FlashlightPickup",
 		InteractionId = "PICKUP_FLASHLIGHT",
 		InteractionType = "Pickup",
@@ -167,6 +193,19 @@ function ProceduralTestWorldService.Init(_context)
 		Position = Vector3.new(62, 4, -10),
 		Color = Color3.fromRGB(80, 140, 80),
 	})
+
+	for index = 1, 4 do
+		local target = createPart(
+			`WeaponTarget{index}`,
+			Vector3.new(3, 5, 1),
+			Vector3.new(-8 + (index * 8), 3, -28),
+			Color3.fromRGB(110, 110, 110)
+		)
+		target.Material = Enum.Material.Metal
+		target:SetAttribute("WeaponTarget", true)
+		target:SetAttribute("Health", 100)
+		target.Parent = folder
+	end
 end
 
 return ProceduralTestWorldService
