@@ -1,0 +1,107 @@
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local RemoteNames = require(ReplicatedStorage.Shared.network.RemoteNames)
+local Remotes = require(ReplicatedStorage.Shared.network.Remotes)
+local ObjectiveTypes = require(ReplicatedStorage.Shared.types.ObjectiveTypes)
+local PlayerStateTypes = require(ReplicatedStorage.Shared.types.PlayerStateTypes)
+
+local PlayerStateService = {}
+local playerStates = {}
+
+local runtimeStateUpdatedRemote: RemoteEvent
+
+local function cloneTable<T>(input: T): T
+	local copy = table.clone(input)
+
+	for key, value in pairs(copy) do
+		if type(value) == "table" then
+			copy[key] = cloneTable(value)
+		end
+	end
+
+	return copy
+end
+
+local function applyObjectiveText(state)
+	state.CurrentObjectiveText = ObjectiveTypes.getDescription(state.CurrentObjectiveId)
+	return state
+end
+
+function PlayerStateService.Init(_context)
+	runtimeStateUpdatedRemote = Remotes.GetRemoteEvent(RemoteNames.RuntimeStateUpdated)
+
+	local function onPlayerAdded(player: Player)
+		PlayerStateService.CreatePlayerState(player)
+	end
+
+	Players.PlayerAdded:Connect(onPlayerAdded)
+	Players.PlayerRemoving:Connect(function(player: Player)
+		playerStates[player] = nil
+	end)
+
+	for _, player in ipairs(Players:GetPlayers()) do
+		onPlayerAdded(player)
+	end
+end
+
+function PlayerStateService.CreateDefaultState()
+	return applyObjectiveText(PlayerStateTypes.createDefaultState())
+end
+
+function PlayerStateService.CreatePlayerState(player: Player)
+	local state = PlayerStateService.CreateDefaultState()
+	playerStates[player] = state
+	PlayerStateService.PushStateToClient(player)
+	return state
+end
+
+function PlayerStateService.GetState(player: Player)
+	return playerStates[player]
+end
+
+function PlayerStateService.UpdateState(player: Player, patch)
+	local currentState = playerStates[player] or PlayerStateService.CreatePlayerState(player)
+	local nextState = cloneTable(currentState)
+
+	for key, value in pairs(patch) do
+		nextState[key] = value
+	end
+
+	applyObjectiveText(nextState)
+	playerStates[player] = nextState
+	PlayerStateService.PushStateToClient(player)
+	return nextState
+end
+
+function PlayerStateService.SetFlag(player: Player, flagName: string, value: boolean)
+	local currentState = playerStates[player] or PlayerStateService.CreatePlayerState(player)
+	local nextState = cloneTable(currentState)
+	local nextFlags = cloneTable(currentState.Flags)
+
+	nextFlags[flagName] = value
+	nextState.Flags = nextFlags
+	playerStates[player] = nextState
+	PlayerStateService.PushStateToClient(player)
+	return nextState
+end
+
+function PlayerStateService.GetFlag(player: Player, flagName: string): boolean?
+	local currentState = playerStates[player]
+	if not currentState then
+		return nil
+	end
+
+	return currentState.Flags[flagName]
+end
+
+function PlayerStateService.PushStateToClient(player: Player)
+	local state = playerStates[player]
+	if not state then
+		return
+	end
+
+	runtimeStateUpdatedRemote:FireClient(player, cloneTable(state))
+end
+
+return PlayerStateService

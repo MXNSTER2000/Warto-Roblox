@@ -1,566 +1,939 @@
-# Horror Game Implementation Plan
+# Horror Game Vertical Slice Implementation Plan
 
-## Goal
-Build a playable survival horror vertical slice that proves the game loop end-to-end:
+> **For agentic workers:** REQUIRED: Use superpowers:subagent-driven-development (if subagents available) or superpowers:executing-plans to implement this plan. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-1. Player starts a new game
-2. Player explores a small environment
-3. Player finds items and documents
-4. Player opens inventory and uses a key item
-5. Player progresses an objective chain
-6. Player encounters a threat
-7. Player reaches a fail state or completion state
-8. Progress can be saved and loaded
+**Goal:** Build a playable survival horror vertical slice with real player state, interactions, inventory progression, one threat, and save/load wired into the existing Roblox React UI.
 
-This plan is based on the current repo state: strong client-side controls and UI already exist, while server gameplay systems, persistence, interactions, and progression are still mostly missing.
+**Architecture:** Keep Roblox gameplay authority on the server and treat the current client UI as a presentation layer. Add shared contracts first, then server services, then client integration, then world wiring, and only then add persistence and polish.
 
-## Current State Summary
+**Tech Stack:** Luau, Roblox, Rojo, Wally, React Lua, React Roblox, ProfileService, Selene
 
-### Already Implemented
-- React-based menu and in-game UI
-- Main menu, settings, loading, credits, episode select, pause menu
-- HUD visual shell
-- Inventory UI with drag, rotate, select, tabs, and item detail panel
-- Client controllers for movement, flashlight, camera mode, viewmodel, and procedural animation
-- Shared inventory type definition
-- Rojo/Wally-based project structure
+---
 
-### Missing or Incomplete
-- Server services
-- Shared networking contracts
-- Real game state source of truth
-- Interaction system
-- Objective and progression system
-- Inventory backend and item authority
-- Save/load persistence
-- Threat/enemy prototype
-- Playable level slice logic
+## Scope Check
 
-## Delivery Strategy
-Implement in layers. Do not build features in isolation.
+This spec spans multiple subsystems: networking, player state, interactions, inventory, objectives, enemy logic, persistence, and UI integration. That is large, but still acceptable as one vertical-slice plan because every subsystem contributes directly to one playable end-to-end slice. Do not expand beyond the slice described here.
 
-1. Shared contracts
-2. Server state and services
-3. Client-to-server integration
-4. Playable progression chain
-5. Threat and fail state
-6. Persistence
-7. Polish and balancing
+## Implementation Rules
 
-## Target Architecture
+- Prefer DRY and YAGNI over speculative systems.
+- Keep services focused and small.
+- Do not rewrite the existing menu/UI style unless needed for data integration.
+- Add automated tests where feasible and use manual Studio validation for world interactions.
+- Commit after each task or subtask-sized milestone.
+- Use existing files as anchors:
+  - `src/client/init.client.luau`
+  - `src/client/components/screens/MainMenu.luau`
+  - `src/client/components/screens/HUD.luau`
+  - `src/client/components/ui/Inventory/InventoryScreen.luau`
+  - `src/shared/types/InventoryTypes.luau`
+  - `src/server/init.server.luau`
 
-### Client Responsibilities
-- Input collection
-- Camera, movement, flashlight, viewmodel, procedural feel
-- UI rendering
-- Local presentation of objectives, inventory, prompts, and feedback
-- Sending interaction or inventory requests to server
+## Vertical Slice Definition
 
-### Server Responsibilities
-- Authoritative player state
-- Inventory ownership and item usage
-- Objective progression
-- Interaction validation
-- Save/load
-- Threat and damage authority
-- World progression flags
+The slice is complete when:
 
-### Shared Responsibilities
-- Type definitions
-- constants and IDs
-- remote definitions
-- lightweight utility modules
+1. A player starts a new game from the existing menu.
+2. The player spawns into a small level.
+3. The player finds a flashlight or equivalent first progression item.
+4. The player uses the inventory and item interactions to unlock a path.
+5. The player completes a multi-step objective chain.
+6. The player triggers one enemy or threat sequence.
+7. The player can die or escape.
+8. The progress can be saved and loaded from a slot.
 
-## Recommended Folder Expansion
+## File Structure Map
 
-### `src/server/services`
-- `GameStateService.luau`
-- `InteractionService.luau`
-- `ObjectiveService.luau`
-- `InventoryService.luau`
-- `SaveService.luau`
-- `ThreatService.luau`
-- `PlayerStateService.luau`
+### Existing files to modify
 
-### `src/server/components`
-- `Interactables/`
-- `Doors/`
-- `Pickups/`
-- `Triggers/`
-- `Enemies/`
+- Modify: `src/server/init.server.luau`
+  - Replace placeholder server boot with service startup
+- Modify: `src/client/init.client.luau`
+  - Start additional client runtime controllers for state and interactions
+- Modify: `src/client/components/screens/HUD.luau`
+  - Replace mock state with replicated runtime state
+- Modify: `src/client/components/screens/MainMenu.luau`
+  - Connect new game and load flow to real runtime state
+- Modify: `src/client/components/screens/LoadGame.luau`
+  - Replace placeholder slot content with replicated save slot data
+- Modify: `src/client/components/ui/Inventory/InventoryScreen.luau`
+  - Replace mock items and placeholder actions with live inventory operations
+- Modify: `src/shared/types/InventoryTypes.luau`
+  - Expand types if needed for server-backed usage
+- Modify: `wally.toml`
+  - Add testing dependency only if a test runner is introduced
 
-### `src/shared/types`
-- `InventoryTypes.luau` existing
-- `ObjectiveTypes.luau`
-- `InteractionTypes.luau`
-- `PlayerStateTypes.luau`
-- `SaveTypes.luau`
-- `ThreatTypes.luau`
+### New shared files
 
-### `src/shared/constants`
-- `ItemIds.luau`
-- `ObjectiveIds.luau`
-- `InteractionIds.luau`
-- `GameFlags.luau`
+- Create: `src/shared/network/RemoteNames.luau`
+- Create: `src/shared/network/Remotes.luau`
+- Create: `src/shared/constants/ItemIds.luau`
+- Create: `src/shared/constants/ObjectiveIds.luau`
+- Create: `src/shared/constants/GameFlags.luau`
+- Create: `src/shared/types/PlayerStateTypes.luau`
+- Create: `src/shared/types/ObjectiveTypes.luau`
+- Create: `src/shared/types/InteractionTypes.luau`
+- Create: `src/shared/types/SaveTypes.luau`
 
-### `src/shared/network`
-- `Remotes.luau`
-- `RemoteNames.luau`
+### New server files
 
-### `src/shared/utils`
-- `Signal.luau` if needed
-- `TableUtils.luau`
-- `Validation.luau`
+- Create: `src/server/services/PlayerStateService.luau`
+- Create: `src/server/services/InteractionService.luau`
+- Create: `src/server/services/InventoryService.luau`
+- Create: `src/server/services/ObjectiveService.luau`
+- Create: `src/server/services/ThreatService.luau`
+- Create: `src/server/services/SaveService.luau`
+- Create: `src/server/services/ServiceRegistry.luau`
 
-## Phase 1: Shared Contracts and Runtime Skeleton
+### New client files
 
-### Objective
-Create a stable foundation so the client UI can stop using mock state.
+- Create: `src/client/controllers/RuntimeStateController.luau`
+- Create: `src/client/controllers/InteractionController.luau`
+- Create: `src/client/controllers/InventoryController.luau`
+- Create: `src/client/controllers/SaveSlotsController.luau`
 
-### Deliverables
-- Shared type modules for objectives, interactions, player state, and save payloads
-- Remote registry module
-- Server bootstrap that starts services in a clear order
+### Optional test files
 
-### Implementation Tasks
-1. Create `src/shared/network/RemoteNames.luau`
-   Define names for:
-   - `RequestInteract`
-   - `RequestUseItem`
-   - `RequestMoveItem`
-   - `RequestRotateItem`
-   - `RequestLoadSlot`
-   - `RequestSave`
-   - `PlayerStateUpdated`
-   - `ObjectiveUpdated`
-   - `InventoryUpdated`
-   - `InteractionPromptUpdated`
+- Create: `src/shared/tests/PlayerStateService.spec.luau`
+- Create: `src/shared/tests/InventoryRules.spec.luau`
+- Create: `src/shared/tests/ObjectiveFlow.spec.luau`
 
-2. Create `src/shared/network/Remotes.luau`
-   Export helper functions to get or create remotes in `ReplicatedStorage`.
+If a proper test harness is not added in the first task, keep these as planned files and rely on Selene plus Studio validation.
 
-3. Create `src/shared/types/PlayerStateTypes.luau`
-   Include:
-   - `Health`
-   - `Stamina`
-   - `Battery`
-   - `IsDead`
-   - `CurrentObjectiveId`
-   - `CurrentPrompt`
-   - `Flags`
+## World Slice Design
 
-4. Create `src/shared/types/ObjectiveTypes.luau`
-   Include:
-   - objective ID
-   - title
-   - description
-   - status
-   - required flags
-   - completion outputs
+Use one compact area with these spaces:
 
-5. Create `src/shared/types/InteractionTypes.luau`
-   Include:
-   - interaction type
-   - interactable ID
-   - prompt text
-   - required item
-   - cooldown
-   - result payload
+- Spawn room
+- Main hallway
+- Locked storage room
+- Generator room
+- Escape hall
 
-6. Replace `src/server/init.server.luau`
-   Server bootstrap should initialize remotes and services, not just print.
+Required interactables:
 
-### Definition of Done
-- Every future gameplay system can import shared IDs and remote names
-- Server startup order is explicit and deterministic
+- Flashlight pickup
+- Rusty key pickup
+- Locked door
+- Fuse pickup
+- Generator switch
+- One lore document
+- One checkpoint
+- One ending trigger
 
-## Phase 2: Authoritative Player State
+Required progression:
 
-### Objective
-Create one server-owned source of truth for each player.
+1. Find flashlight
+2. Find key
+3. Unlock storage
+4. Get fuse
+5. Restore power
+6. Trigger threat
+7. Escape
 
-### Service
-`src/server/services/PlayerStateService.luau`
+## Chunk 1: Foundation and Contracts
 
-### Responsibilities
-- Create default state when player joins
-- Store runtime values such as health, stamina, battery, active objective, and flags
-- Expose getters and update methods
-- Replicate sanitized state to client UI
+### Task 1: Establish Test and Validation Workflow
 
-### Required API
+**Files:**
+- Modify: `wally.toml`
+- Create: `src/shared/tests/README.md`
+- Create: `src/shared/tests/PlayerStateService.spec.luau`
+- Test: `selene.toml`
+
+- [ ] **Step 1: Decide testing approach**
+
+Choose one of:
+- add a Luau test dependency such as TestEZ via `wally.toml`
+- or explicitly document that automated tests are deferred and manual verification plus `selene src` is the current baseline
+
+Expected outcome:
+- the repo has a clear test story before gameplay services expand
+
+- [ ] **Step 2: If using automated tests, write the first failing test**
+
+```lua
+return function()
+	describe("PlayerStateService", function()
+		it("creates a default player state", function()
+			local state = PlayerStateService.CreateDefaultState()
+			expect(state.Health).to.equal(100)
+			expect(state.CurrentObjectiveId).to.equal("OBJ_FIND_FLASHLIGHT")
+		end)
+	end)
+end
+```
+
+- [ ] **Step 3: Run validation**
+
+Run:
+
+```bash
+selene src
+```
+
+Expected:
+- current files lint clean, or lint failures are listed and triaged before new services are added
+
+- [ ] **Step 4: Document the testing workflow**
+
+Add `src/shared/tests/README.md` with:
+- how to run tests if added
+- how to run lint
+- required manual Studio checks if tests are deferred
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add wally.toml src/shared/tests/README.md src/shared/tests/PlayerStateService.spec.luau
+git commit -m "test: establish gameplay service validation workflow"
+```
+
+### Task 2: Create Shared IDs, Types, and Remotes
+
+**Files:**
+- Create: `src/shared/network/RemoteNames.luau`
+- Create: `src/shared/network/Remotes.luau`
+- Create: `src/shared/constants/ItemIds.luau`
+- Create: `src/shared/constants/ObjectiveIds.luau`
+- Create: `src/shared/constants/GameFlags.luau`
+- Create: `src/shared/types/PlayerStateTypes.luau`
+- Create: `src/shared/types/ObjectiveTypes.luau`
+- Create: `src/shared/types/InteractionTypes.luau`
+- Create: `src/shared/types/SaveTypes.luau`
+- Modify: `src/shared/types/InventoryTypes.luau`
+- Test: `src/shared/tests/PlayerStateService.spec.luau`
+
+- [ ] **Step 1: Write or update the failing type-level expectations**
+
+If tests exist, extend the spec to assert required fields:
+
+```lua
+expect(state.Flags).never.to.equal(nil)
+expect(state.Battery).to.equal(100)
+```
+
+- [ ] **Step 2: Create remote name constants**
+
+`RemoteNames.luau` should define string constants for:
+- `RequestInteract`
+- `RequestMoveItem`
+- `RequestRotateItem`
+- `RequestUseItem`
+- `RequestLoadSlot`
+- `RequestSaveSlot`
+- `RuntimeStateUpdated`
+- `InventoryUpdated`
+- `SaveSlotsUpdated`
+
+- [ ] **Step 3: Create remote helper module**
+
+`Remotes.luau` should:
+- ensure a `Remotes` folder exists in `ReplicatedStorage`
+- create or find `RemoteEvent` and `RemoteFunction` instances
+- export typed accessors for server and client use
+
+- [ ] **Step 4: Create constants and shared type modules**
+
+Define exact IDs used by the slice:
+- items: `ITEM_FLASHLIGHT`, `ITEM_RUSTY_KEY`, `ITEM_FUSE`, `ITEM_HERB`, `ITEM_NOTE_01`
+- objectives: `OBJ_FIND_FLASHLIGHT`, `OBJ_FIND_KEY`, `OBJ_UNLOCK_STORAGE`, `OBJ_FIND_FUSE`, `OBJ_RESTORE_POWER`, `OBJ_ESCAPE`
+- flags: `HasFlashlight`, `HasRustyKey`, `StorageUnlocked`, `HasFuse`, `PowerRestored`, `ThreatReleased`, `SliceCompleted`
+
+- [ ] **Step 5: Expand inventory types only as needed**
+
+Add optional fields if required:
+- `Category`
+- `IsKeyItem`
+- `Metadata`
+
+Do not add speculative fields unrelated to the slice.
+
+- [ ] **Step 6: Run lint and tests**
+
+Run:
+
+```bash
+selene src
+```
+
+If automated tests exist, also run the single spec command defined in the test README.
+
+Expected:
+- no syntax or lint errors in shared modules
+
+- [ ] **Step 7: Commit**
+
+```bash
+git add src/shared/network src/shared/constants src/shared/types
+git commit -m "feat: add shared runtime contracts for vertical slice"
+```
+
+### Task 3: Add Service Bootstrap and Registry
+
+**Files:**
+- Create: `src/server/services/ServiceRegistry.luau`
+- Modify: `src/server/init.server.luau`
+- Test: `src/shared/tests/PlayerStateService.spec.luau`
+
+- [ ] **Step 1: Write the failing startup expectation**
+
+If a test harness exists, add a simple service bootstrap expectation:
+
+```lua
+it("registers all required services", function()
+	local services = ServiceRegistry.GetServiceNames()
+	expect(services).to.contain("PlayerStateService")
+	expect(services).to.contain("ObjectiveService")
+end)
+```
+
+- [ ] **Step 2: Create `ServiceRegistry.luau`**
+
+Responsibilities:
+- register service modules
+- initialize in deterministic order
+- expose `Get(name)` to other services if needed
+
+Required order:
+1. Remotes
+2. SaveService
+3. PlayerStateService
+4. InventoryService
+5. ObjectiveService
+6. InteractionService
+7. ThreatService
+
+- [ ] **Step 3: Replace placeholder server init**
+
+`src/server/init.server.luau` should:
+- require `ServiceRegistry`
+- start services
+- log concise service start confirmations
+- fail loudly if a required service errors
+
+- [ ] **Step 4: Run validation**
+
+Run:
+
+```bash
+selene src
+rojo build -o "Horror Game.rbxlx"
+```
+
+Expected:
+- build succeeds
+- no server bootstrap syntax issues
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add src/server/init.server.luau src/server/services/ServiceRegistry.luau
+git commit -m "feat: bootstrap server runtime services"
+```
+
+## Chunk 2: Runtime State, HUD, and Interactions
+
+### Task 4: Implement `PlayerStateService`
+
+**Files:**
+- Create: `src/server/services/PlayerStateService.luau`
+- Modify: `src/shared/types/PlayerStateTypes.luau`
+- Test: `src/shared/tests/PlayerStateService.spec.luau`
+
+- [ ] **Step 1: Write the failing state tests**
+
+Cover:
+- default state values
+- flag set and get
+- partial updates do not wipe other fields
+
+Example:
+
+```lua
+it("updates only provided fields", function()
+	local state = PlayerStateService.CreateDefaultState()
+	local updated = PlayerStateService.ApplyPatch(state, { Battery = 75 })
+	expect(updated.Battery).to.equal(75)
+	expect(updated.Health).to.equal(100)
+end)
+```
+
+- [ ] **Step 2: Implement pure helpers first**
+
+Add functions that are testable without Roblox player instances:
+- `CreateDefaultState()`
+- `ApplyPatch(state, patch)`
+- `SetFlagInState(state, flagName, value)`
+
+- [ ] **Step 3: Implement Roblox runtime behavior**
+
+Add:
 - `Init()`
-- `CreatePlayerState(player)`
 - `GetState(player)`
-- `UpdateState(player, partialState)`
+- `UpdateState(player, patch)`
 - `SetFlag(player, flagName, value)`
-- `GetFlag(player, flagName)`
 - `PushStateToClient(player)`
 
-### Client Integration
-Update HUD and inventory objective banner to consume replicated player state instead of hardcoded values.
+Behavior:
+- state is created on `PlayerAdded`
+- state is cleaned on `PlayerRemoving`
+- runtime updates fire a `RuntimeStateUpdated` remote
 
-### Definition of Done
-- HUD health/stamina/battery/objective read from server state
-- No major UI panel depends on mock gameplay values
+- [ ] **Step 4: Run tests and lint**
 
-## Phase 3: Interaction System
+Run:
 
-### Objective
-Enable all core survival horror interactions through one unified flow.
+```bash
+selene src
+```
 
-### Service
-`src/server/services/InteractionService.luau`
+If test harness exists, run the PlayerState spec only.
 
-### Supported Interactions
-- door open
-- locked door use
-- pickup item
-- inspect note
-- activate switch
-- trigger checkpoint
-- trigger ending volume
+- [ ] **Step 5: Commit**
 
-### World Pattern
-Each interactable world object should define attributes such as:
-- `InteractionType`
-- `InteractionId`
-- `PromptText`
-- `RequiredItemId`
-- `ObjectiveGate`
-- `OneShot`
+```bash
+git add src/server/services/PlayerStateService.luau src/shared/types/PlayerStateTypes.luau src/shared/tests/PlayerStateService.spec.luau
+git commit -m "feat: add authoritative player runtime state service"
+```
 
-### Server Flow
-1. Client detects candidate target
-2. Client sends `RequestInteract`
-3. Server validates target, distance, cooldown, objective gate, and required item
-4. Server applies result
-5. Server updates objective, inventory, flags, and client prompt/state
+### Task 5: Add Client Runtime State Bridge
 
-### Client Work
-Add a lightweight interact controller:
-- raycast from camera center or proximity selection
-- display current prompt in HUD
-- send interaction requests on key/button press
+**Files:**
+- Create: `src/client/controllers/RuntimeStateController.luau`
+- Modify: `src/client/init.client.luau`
+- Modify: `src/client/components/screens/HUD.luau`
+- Modify: `src/client/components/ui/Inventory/InventoryScreen.luau`
+- Test: manual Studio verification
 
-### File Recommendations
-- `src/client/controllers/InteractionController.luau`
-- `src/server/services/InteractionService.luau`
-- optional helpers under `src/server/components/Interactables`
+- [ ] **Step 1: Define the client controller contract**
 
-### Definition of Done
-- Player can target an object
-- Prompt appears
-- Pressing interact triggers validated behavior
+`RuntimeStateController.luau` should:
+- subscribe to `RuntimeStateUpdated`
+- store latest replicated state locally
+- expose `GetState()`
+- expose a way for UI to subscribe or poll safely
 
-## Phase 4: Inventory as Real Gameplay System
+- [ ] **Step 2: Start the controller in client init**
 
-### Objective
-Turn inventory from local UI state into server-backed gameplay state.
+Modify `src/client/init.client.luau` so `RuntimeStateController.Start()` runs before UI relies on live state.
 
-### Service
-`src/server/services/InventoryService.luau`
+- [ ] **Step 3: Replace HUD mock values**
 
-### Responsibilities
-- Create default inventory
-- Add/remove items
-- move item
-- rotate item
-- validate fit and collision
-- use item
-- consume item
-- determine whether an item satisfies an interaction gate
+In `src/client/components/screens/HUD.luau`, replace hardcoded:
+- `health`
+- `stamina`
+- `battery`
+- `objective`
 
-### Data Rules
-- Server owns item list and item positions
-- Client requests mutations
-- Server validates and then replicates updated inventory
+with values from `RuntimeStateController`.
 
-### Item Categories
-- key items
-- consumables
-- equipment
-- documents
-- ammo
+- [ ] **Step 4: Replace inventory objective placeholder**
 
-### Immediate Scope
-Implement only what vertical slice needs:
+In `InventoryScreen`, replace `"Head to the attic"` with objective text from runtime state.
+
+- [ ] **Step 5: Manually verify in Studio**
+
+Run:
+
+```bash
+rojo serve
+```
+
+Expected manual checks:
+- HUD renders without errors
+- objective text is no longer hardcoded
+- opening inventory shows the same live objective
+
+- [ ] **Step 6: Commit**
+
+```bash
+git add src/client/init.client.luau src/client/controllers/RuntimeStateController.luau src/client/components/screens/HUD.luau src/client/components/ui/Inventory/InventoryScreen.luau
+git commit -m "feat: wire live runtime state into hud and inventory"
+```
+
+### Task 6: Implement Objective Definitions and `ObjectiveService`
+
+**Files:**
+- Create: `src/server/services/ObjectiveService.luau`
+- Modify: `src/shared/types/ObjectiveTypes.luau`
+- Modify: `src/shared/constants/ObjectiveIds.luau`
+- Test: `src/shared/tests/ObjectiveFlow.spec.luau`
+
+- [ ] **Step 1: Write the failing objective flow tests**
+
+Cover:
+- default objective is `OBJ_FIND_FLASHLIGHT`
+- advancing after the expected event
+- refusing invalid progression
+
+Example:
+
+```lua
+it("advances to unlock storage after key pickup", function()
+	local nextObjectiveId = ObjectiveService.ResolveNextObjective("OBJ_FIND_KEY", "PickedUpRustyKey")
+	expect(nextObjectiveId).to.equal("OBJ_UNLOCK_STORAGE")
+end)
+```
+
+- [ ] **Step 2: Implement objective definitions**
+
+Each objective should define:
+- ID
+- label
+- description
+- completion event
+- next objective ID
+
+- [ ] **Step 3: Implement service API**
+
+Required:
+- `Init()`
+- `GetCurrentObjective(player)`
+- `SetCurrentObjective(player, objectiveId)`
+- `HandleEvent(player, eventName, payload)`
+- `PushObjectiveState(player)`
+
+- [ ] **Step 4: Integrate with `PlayerStateService`**
+
+When objective changes:
+- update `CurrentObjectiveId`
+- update any relevant text or flags
+- push state to client
+
+- [ ] **Step 5: Run lint and tests**
+
+Run:
+
+```bash
+selene src
+```
+
+If tests exist, run the objective spec.
+
+- [ ] **Step 6: Commit**
+
+```bash
+git add src/server/services/ObjectiveService.luau src/shared/types/ObjectiveTypes.luau src/shared/constants/ObjectiveIds.luau src/shared/tests/ObjectiveFlow.spec.luau
+git commit -m "feat: add objective progression service for vertical slice"
+```
+
+### Task 7: Implement World Interaction Pipeline
+
+**Files:**
+- Create: `src/server/services/InteractionService.luau`
+- Create: `src/client/controllers/InteractionController.luau`
+- Modify: `src/client/init.client.luau`
+- Modify: `src/client/components/screens/HUD.luau`
+- Modify: `src/shared/types/InteractionTypes.luau`
+- Test: manual Studio verification
+
+- [ ] **Step 1: Define the interaction payload shape**
+
+`InteractionTypes.luau` should support:
+- target instance path or identifier
+- interaction type
+- prompt text
+- required item ID
+- distance limit
+
+- [ ] **Step 2: Implement client detection**
+
+`InteractionController.luau` should:
+- raycast from camera center or use a simple target check
+- identify the nearest valid interactable
+- push prompt state to HUD
+- send `RequestInteract` when the player presses `E` or taps the mobile interact button
+
+- [ ] **Step 3: Implement server validation**
+
+`InteractionService.luau` should:
+- reject invalid or distant targets
+- validate objective gates
+- validate required items
+- execute interaction effects
+
+- [ ] **Step 4: Wire HUD prompt visibility**
+
+Replace the hidden static prompt with live prompt text and visibility.
+
+- [ ] **Step 5: Manual Studio verification**
+
+Expected:
+- standing near a test door or pickup shows a prompt
+- pressing interact triggers a server-validated action
+- invalid interactions fail cleanly
+
+- [ ] **Step 6: Commit**
+
+```bash
+git add src/server/services/InteractionService.luau src/client/controllers/InteractionController.luau src/client/init.client.luau src/client/components/screens/HUD.luau src/shared/types/InteractionTypes.luau
+git commit -m "feat: add client-server interaction pipeline"
+```
+
+## Chunk 3: Inventory, Threat, Persistence, and Final Wiring
+
+### Task 8: Implement `InventoryService` and Live Inventory Replication
+
+**Files:**
+- Create: `src/server/services/InventoryService.luau`
+- Create: `src/client/controllers/InventoryController.luau`
+- Modify: `src/client/init.client.luau`
+- Modify: `src/client/components/ui/Inventory/InventoryScreen.luau`
+- Modify: `src/shared/types/InventoryTypes.luau`
+- Test: `src/shared/tests/InventoryRules.spec.luau`
+
+- [ ] **Step 1: Write failing inventory rules tests**
+
+Cover:
+- item add
+- item move within bounds
+- collision rejection
+- rotation update
+- item use removal or state effect
+
+Example:
+
+```lua
+it("rejects an item move that collides with another item", function()
+	local ok = InventoryService.CanMoveItem(items, "ITEM_FUSE", 1, 1, 0, config)
+	expect(ok).to.equal(false)
+end)
+```
+
+- [ ] **Step 2: Implement pure inventory rules**
+
+Create pure helper logic first:
+- bounds check
+- collision check
+- rotate dimensions
+- add and remove rules
+
+- [ ] **Step 3: Implement service runtime behavior**
+
+Add:
+- `CreateDefaultInventory()`
+- `GetInventory(player)`
+- `AddItem(player, itemData)`
+- `MoveItem(player, itemId, newX, newY)`
+- `RotateItem(player, itemId)`
+- `UseItem(player, itemId)`
+- `PushInventory(player)`
+
+- [ ] **Step 4: Implement client controller**
+
+`InventoryController.luau` should:
+- subscribe to `InventoryUpdated`
+- expose current inventory to UI
+- send move, rotate, and use requests
+
+- [ ] **Step 5: Refactor `InventoryScreen`**
+
+Replace:
+- local mock item state
+- `print("Use" ...)`
+- `print("Discard" ...)`
+- `print("Inspect" ...)`
+
+with real controller calls and replicated data.
+
+- [ ] **Step 6: Integrate with objective events**
+
+When player gets:
 - flashlight
-- rusty key
+- key
 - fuse
-- one healing item
-- one document
 
-### Client Integration
-Refactor `InventoryScreen` so:
-- item list comes from server state
-- use/discard/inspect call remotes
-- objective text comes from live state
-- files tab is populated from collected documents
+notify `ObjectiveService`.
 
-### Definition of Done
-- Player can pick up item from world
-- Item appears in inventory
-- Using key item can unlock progression
-- Inventory survives menu open/close
+- [ ] **Step 7: Run lint and tests**
 
-## Phase 5: Objective and Progression System
+Run:
 
-### Objective
-Create a simple progression chain that drives the entire slice.
+```bash
+selene src
+```
 
-### Service
-`src/server/services/ObjectiveService.luau`
+If tests exist, run the inventory rules spec.
 
-### Recommended Vertical Slice Chain
-1. `OBJ_FIND_FLASHLIGHT`
-2. `OBJ_FIND_RUSTY_KEY`
-3. `OBJ_UNLOCK_STORAGE`
-4. `OBJ_GET_FUSE`
-5. `OBJ_RESTORE_POWER`
-6. `OBJ_ESCAPE_HALL`
+- [ ] **Step 8: Commit**
 
-### Progression Flags
-- `HasFlashlight`
-- `StorageUnlocked`
-- `HasFuse`
-- `PowerRestored`
-- `ThreatReleased`
-- `SliceCompleted`
+```bash
+git add src/server/services/InventoryService.luau src/client/controllers/InventoryController.luau src/client/init.client.luau src/client/components/ui/Inventory/InventoryScreen.luau src/shared/types/InventoryTypes.luau src/shared/tests/InventoryRules.spec.luau
+git commit -m "feat: back inventory ui with server-authoritative state"
+```
 
-### Responsibilities
-- register objectives
-- set current objective
-- check completion conditions
-- advance to next objective
-- notify HUD and inventory overlay
+### Task 9: Build the Vertical Slice Progression Chain
 
-### Integration Rules
-- Objective completion should be event-driven
-- Interaction service and inventory service should notify objective service when important actions happen
+**Files:**
+- Modify: `src/server/services/InteractionService.luau`
+- Modify: `src/server/services/ObjectiveService.luau`
+- Modify: `src/server/services/InventoryService.luau`
+- Modify: `src/shared/constants/GameFlags.luau`
+- Test: manual Studio verification
 
-### Definition of Done
-- HUD objective text changes during play
-- Progression cannot skip required sequence unless explicitly designed
+- [ ] **Step 1: Encode the exact progression events**
 
-## Phase 6: Level Slice and World Wiring
+Required event names:
+- `PickedUpFlashlight`
+- `PickedUpRustyKey`
+- `UnlockedStorageDoor`
+- `PickedUpFuse`
+- `RestoredPower`
+- `ReachedEscapeTrigger`
 
-### Objective
-Build one small, testable environment that uses the systems above.
+- [ ] **Step 2: Wire event sources**
 
-### Recommended Layout
-- safe spawn room
-- main hall
-- locked storage room
-- generator room
-- exit hall
+Source mapping:
+- pickup interactions emit pickup events
+- key door interaction emits unlock event
+- generator interaction emits restore power event
+- ending trigger emits escape event
 
-### Required World Objects
-- one flashlight pickup
-- one key pickup
-- one locked door
-- one fuse pickup
-- one generator switch
-- one lore document
-- one checkpoint
-- one ending trigger
+- [ ] **Step 3: Gate progression with flags**
 
-### Implementation Notes
-- Keep geometry small and readable
-- Use darkness and audio tension, not map size, to create fear
-- Avoid large empty spaces
+The player must not:
+- open the storage door without the key
+- restore power without the fuse
+- finish the slice before the threat release moment
 
-### Definition of Done
-- A new player can complete the full slice in under 10 minutes
+- [ ] **Step 4: Studio verification**
 
-## Phase 7: Threat Prototype
+Expected:
+- objective text changes in the right order
+- skipping steps is prevented
+- all step transitions are visible in HUD and inventory overlay
 
-### Objective
-Introduce danger and failure without overbuilding AI.
+- [ ] **Step 5: Commit**
 
-### Service
-`src/server/services/ThreatService.luau`
+```bash
+git add src/server/services/InteractionService.luau src/server/services/ObjectiveService.luau src/server/services/InventoryService.luau src/shared/constants/GameFlags.luau
+git commit -m "feat: wire vertical slice progression chain"
+```
 
-### Initial Enemy Behavior
-- idle or hidden until `PowerRestored` or door event
-- patrol short route
-- detect player by radius and line of sight
-- chase player
-- damage or kill player
-- disengage after timeout or safe zone entry
+### Task 10: Add `ThreatService` and Fail State
 
-### Minimal State Machine
+**Files:**
+- Create: `src/server/services/ThreatService.luau`
+- Modify: `src/server/services/PlayerStateService.luau`
+- Modify: `src/server/services/ObjectiveService.luau`
+- Modify: `src/client/components/screens/HUD.luau`
+- Test: manual Studio verification
+
+- [ ] **Step 1: Define the minimal threat state machine**
+
+Supported states:
 - `Dormant`
 - `Patrol`
-- `Alert`
 - `Chase`
 - `Attack`
 - `Reset`
 
-### Scope Discipline
-Do not build advanced combat yet.
-The enemy exists to create:
-- pressure
-- route decision making
-- flashlight and movement tension
+- [ ] **Step 2: Implement activation trigger**
 
-### Definition of Done
-- One enemy can create a real fail state in the slice
+The threat should remain dormant until:
+- power is restored
+- or another explicit vertical-slice trigger is reached
 
-## Phase 8: Save and Load
+- [ ] **Step 3: Implement player damage or death**
 
-### Objective
-Persist player progress for the slice.
+When attack lands:
+- update player state health
+- set `IsDead` if health reaches zero
+- trigger retry or fail UI path
 
-### Service
-`src/server/services/SaveService.luau`
+- [ ] **Step 4: Surface fail state in UI**
 
-### Persistence Scope
-- active slot
+Do minimal UI work:
+- show death or fail overlay
+- allow retry or return to menu
+
+- [ ] **Step 5: Manual Studio verification**
+
+Expected:
+- threat activates at the correct time
+- player can be chased
+- player can fail
+
+- [ ] **Step 6: Commit**
+
+```bash
+git add src/server/services/ThreatService.luau src/server/services/PlayerStateService.luau src/server/services/ObjectiveService.luau src/client/components/screens/HUD.luau
+git commit -m "feat: add vertical slice threat and fail state"
+```
+
+### Task 11: Implement `SaveService` and Real Load Slots
+
+**Files:**
+- Create: `src/server/services/SaveService.luau`
+- Create: `src/client/controllers/SaveSlotsController.luau`
+- Modify: `src/client/init.client.luau`
+- Modify: `src/client/components/screens/LoadGame.luau`
+- Modify: `src/client/components/screens/MainMenu.luau`
+- Create: `src/shared/types/SaveTypes.luau`
+- Test: manual Studio verification
+
+- [ ] **Step 1: Define save payload**
+
+Persist only slice-relevant data:
+- slot ID
 - objective ID
 - flags
-- inventory contents
-- battery/health where appropriate
-- checkpoint or room marker
+- inventory
+- checkpoint ID
+- battery
+- health
 - collected documents
 
-### Backing Dependency
-Use `ProfileService` already declared in `wally.toml`.
+- [ ] **Step 2: Implement `SaveService` with ProfileService**
 
-### Required Features
-- default profile creation
-- load profile on player join or slot selection
-- save on important progression milestones
-- safe release on player leave
+Required behavior:
+- load on slot select
+- default slot creation
+- save on important milestones
+- release profile on player exit
 
-### UI Integration
-Current load menu is visual only. Connect it to real slot metadata:
+- [ ] **Step 3: Implement client save-slot controller**
+
+`SaveSlotsController.luau` should:
+- receive slot metadata
+- expose slot list to `LoadGame`
+- trigger load requests
+
+- [ ] **Step 4: Replace load menu placeholders**
+
+`LoadGame.luau` should show:
 - empty slot
-- occupied slot
-- last save timestamp
 - location label
+- last played timestamp if available
 
-### Definition of Done
-- Player can quit and return to a valid saved state
+- [ ] **Step 5: Wire menu actions**
 
-## Phase 9: UI Integration Pass
+`MainMenu.luau` should:
+- keep `NEW GAME`
+- make `LOAD GAME` call real slot flow
+- allow retry or resume after save/load integration
 
-### Objective
-Connect existing UI shells to live systems.
+- [ ] **Step 6: Manual Studio verification**
 
-### Screens To Update
-- `MainMenu`
-- `LoadGame`
-- `HUD`
-- `InventoryScreen`
-- `PauseMenu`
+Expected:
+- save slot metadata appears
+- saving after progression updates the slot
+- loading restores objective and inventory state
 
-### Required UI Changes
-- remove hardcoded objective and status values
-- show real interaction prompt
-- display save slot info from backend
-- show actual inventory, files, and map state
-- add death/retry flow
+- [ ] **Step 7: Commit**
 
-### Definition of Done
-- No critical in-game UI depends on mock data
+```bash
+git add src/server/services/SaveService.luau src/client/controllers/SaveSlotsController.luau src/client/init.client.luau src/client/components/screens/LoadGame.luau src/client/components/screens/MainMenu.luau src/shared/types/SaveTypes.luau
+git commit -m "feat: add save slots and persistence for vertical slice"
+```
 
-## Phase 10: Polish and Balancing
+### Task 12: Final Slice Wiring, QA, and Cleanup
 
-### Objective
-Make the slice tense, readable, and stable.
+**Files:**
+- Modify: `src/client/components/screens/HUD.luau`
+- Modify: `src/client/components/ui/Inventory/InventoryScreen.luau`
+- Modify: `src/client/components/screens/MainMenu.luau`
+- Modify: `src/client/components/screens/LoadGame.luau`
+- Modify: `README.md`
+- Modify: `AGENTS.md`
+- Test: full vertical-slice manual pass
 
-### Polish Checklist
-- tune movement speed and stamina drain
-- tune flashlight battery drain
-- improve prompt timing and readability
-- add sound stingers for pickups and objective updates
-- reduce debug overlays for production builds
-- verify pause/inventory/input locking states
-- test mobile prompt layout if mobile is still a target
+- [ ] **Step 1: Remove leftover debug placeholders**
 
-### Accessibility Baseline
-- maintain strong contrast on dark UI
-- avoid critical information by color alone
-- keep motion restrained and optional where possible
-- ensure objective and interact text remain readable under pressure
+Clean up:
+- debug overlay if no longer needed
+- placeholder objective text
+- static interaction prompt text
+- fake save slot labels
 
-## Suggested Build Order by Week
+- [ ] **Step 2: Update docs**
 
-### Week 1
-- shared types
-- remotes
-- server bootstrap
-- player state service
-- HUD reads live data
+Update `README.md` and `AGENTS.md` with:
+- new gameplay service architecture
+- required run commands
+- how to validate the slice
 
-### Week 2
-- interaction system
-- interact controller
-- world prompt flow
+- [ ] **Step 3: Run final validation commands**
 
-### Week 3
-- inventory service
-- inventory replication
-- item pickup and key use
+Run:
 
-### Week 4
-- objective service
-- progression chain
-- first playable slice
+```bash
+selene src
+rojo build -o "Horror Game.rbxlx"
+```
 
-### Week 5
-- threat prototype
-- death/fail handling
+Then run:
 
-### Week 6
-- save/load
-- load slot integration
-- polish and bug fixing
+```bash
+rojo serve
+```
 
-## Critical Dependencies
-- `PlayerStateService` should exist before HUD integration
-- `InventoryService` should exist before key-door gating
-- `InteractionService` should be in place before objective-driven world logic
-- `ObjectiveService` should sit above interactions and inventory events
-- `SaveService` should be added after runtime state structures stabilize
+Manual verification checklist:
+- New game starts correctly
+- objective chain progresses in order
+- inventory updates live
+- interact prompts are correct
+- threat activates and can kill player
+- save/load restores the slice state
 
-## Risks
+- [ ] **Step 4: Final commit**
 
-### Risk: UI stays ahead of gameplay
-Mitigation:
-- Always wire real data before adding more screens
+```bash
+git add README.md AGENTS.md src
+git commit -m "feat: complete playable survival horror vertical slice"
+```
 
-### Risk: Too many item systems too early
-Mitigation:
-- Limit slice inventory to essential items only
+## Review Notes for Plan Executors
 
-### Risk: Enemy AI scope explosion
-Mitigation:
-- Keep single enemy, short patrol, simple chase logic
+- Keep each service under control. If one file becomes too large, split helpers into adjacent modules rather than expanding a monolith.
+- Prefer pure functions for inventory rules and objective transition logic so they can be tested without full Roblox runtime.
+- Do not add combat, crafting, procedural level generation, or multiple enemy types in this plan.
+- Do not expand the save schema beyond what the slice needs.
+- If world-building assets are missing, stub with simple parts and attributes first, then replace with final assets later.
 
-### Risk: Save system complexity
-Mitigation:
-- Save only slice-relevant data first
+## Recommended Execution Order
 
-## Definition of Done for the Vertical Slice
-- Start game from main menu
-- Spawn into level successfully
-- Explore and interact with world objects
-- Pick up at least three meaningful items
-- Use inventory to progress
-- Complete multi-step objective chain
-- Trigger and survive or fail against one threat
-- Reach ending trigger
-- Save and load progress successfully
+1. Task 1
+2. Task 2
+3. Task 3
+4. Task 4
+5. Task 5
+6. Task 6
+7. Task 7
+8. Task 8
+9. Task 9
+10. Task 10
+11. Task 11
+12. Task 12
 
-## Recommended Immediate Next Task
-Implement `Phase 1` and `Phase 2` first:
+## Commands Reference
 
-1. shared types
-2. remotes
-3. server bootstrap
-4. `PlayerStateService`
-5. live HUD integration
+Setup:
 
-Until those exist, the rest of the systems will keep depending on placeholder UI state and progress will remain misleading.
+```bash
+rokit install
+wally install
+```
+
+Build:
+
+```bash
+rojo build -o "Horror Game.rbxlx"
+```
+
+Live sync:
+
+```bash
+rojo serve
+```
+
+Lint:
+
+```bash
+selene src
+```
+
+## Handoff
+
+Plan complete and saved to `IMPLEMENTATION_PLAN.md`. Ready to execute?

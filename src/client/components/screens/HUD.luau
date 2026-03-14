@@ -7,6 +7,7 @@ local React = require(Packages.react)
 local UserInputService = game:GetService("UserInputService")
 local FlashlightController = require(script.Parent.Parent.Parent.controllers.FlashlightController)
 local CameraModeController = require(script.Parent.Parent.Parent.controllers.CameraModeController)
+local RuntimeStateController = require(script.Parent.Parent.Parent.controllers.RuntimeStateController)
 local InventoryScreen = require(script.Parent.Parent.ui.Inventory.InventoryScreen)
 
 -- Mobile Controls Layout
@@ -23,11 +24,11 @@ local MobileControlsLayout = {
 local function HUD()
 	local player = Players.LocalPlayer
 
-	-- Mock State
-	local health = 1 -- 100%
-	local stamina = 1.0 -- 100%
-	local battery = 0.85 -- 85%
-	local objective = "Find the fuse for the generator."
+	local runtimeState, setRuntimeState = React.useState(RuntimeStateController.GetState())
+	local health = runtimeState.Health / 100
+	local stamina = runtimeState.Stamina / 100
+	local battery = runtimeState.Battery / 100
+	local objective = runtimeState.CurrentObjectiveText
 	local showCrosshair = true
 
 	-- UI State
@@ -41,6 +42,12 @@ local function HUD()
 		if UserInputService.TouchEnabled and not UserInputService.MouseEnabled then
 			setIsMobile(true)
 		end
+	end, {})
+
+	React.useEffect(function()
+		return RuntimeStateController.Subscribe(function(nextState)
+			setRuntimeState(nextState)
+		end)
 	end, {})
 
 	React.useEffect(function()
@@ -514,10 +521,10 @@ local function HUD()
 			Position = UDim2.fromScale(0.5, 0.65),
 			AnchorPoint = Vector2.new(0.5, 0),
 			BackgroundTransparency = 1,
-			Visible = false,
+			Visible = runtimeState.CurrentPrompt ~= nil,
 		}, {
 			Text = React.createElement("TextLabel", {
-				Text = "[E] OPEN DOOR",
+				Text = runtimeState.CurrentPrompt and `[E] {string.upper(runtimeState.CurrentPrompt.Text)}` or "",
 				Size = UDim2.fromScale(1, 1),
 				BackgroundTransparency = 1,
 				TextColor3 = Color3.fromRGB(255, 255, 255),

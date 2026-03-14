@@ -1,0 +1,2 @@
+-- Planned spec placeholder.
+-- Automated Luau tests are not configured yet for this repository.

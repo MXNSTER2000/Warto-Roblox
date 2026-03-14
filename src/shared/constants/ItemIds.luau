@@ -1,0 +1,9 @@
+local ItemIds = {
+	FLASHLIGHT = "ITEM_FLASHLIGHT",
+	RUSTY_KEY = "ITEM_RUSTY_KEY",
+	FUSE = "ITEM_FUSE",
+	HERB = "ITEM_HERB",
+	NOTE_01 = "ITEM_NOTE_01",
+}
+
+return ItemIds

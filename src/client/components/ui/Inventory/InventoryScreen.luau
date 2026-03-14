@@ -3,6 +3,7 @@ local Packages = ReplicatedStorage.Packages
 local React = require(Packages.react)
 
 local InventoryTypes = require(ReplicatedStorage.Shared.types.InventoryTypes)
+local RuntimeStateController = require(script.Parent.Parent.Parent.controllers.RuntimeStateController)
 local InventoryGrid = require(script.Parent.InventoryGrid)
 local MenuButton = require(script.Parent.Parent.MenuButton)
 
@@ -11,6 +12,7 @@ type Props = {
 }
 
 local function InventoryScreen(_props: Props)
+	local runtimeState, setRuntimeState = React.useState(RuntimeStateController.GetState())
 	local gridConfig = {
 		GridWidth = 10,
 		GridHeight = 8,
@@ -113,6 +115,12 @@ local function InventoryScreen(_props: Props)
 
 	local selectedItem, setSelectedItem = React.useState(nil :: InventoryTypes.InventoryItem?)
 	local activeTab, setActiveTab = React.useState("INVENTORY") -- "INVENTORY" | "MAP" | "FILES"
+
+	React.useEffect(function()
+		return RuntimeStateController.Subscribe(function(nextState)
+			setRuntimeState(nextState)
+		end)
+	end, {})
 
 	local handleSelectItem = function(itemId: string)
 		local item = nil
@@ -218,7 +226,7 @@ local function InventoryScreen(_props: Props)
 				Position = UDim2.fromOffset(0, 0),
 			}),
 			Text = React.createElement("TextLabel", {
-				Text = "Head to the attic",
+				Text = runtimeState.CurrentObjectiveText,
 				TextColor3 = Color3.fromRGB(200, 200, 200),
 				TextSize = 18,
 				Font = Enum.Font.Bodoni,
