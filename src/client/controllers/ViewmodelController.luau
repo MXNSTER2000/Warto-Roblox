@@ -3,8 +3,11 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ContextActionService = game:GetService("ContextActionService")
+local Packages = ReplicatedStorage.Packages
 
 local CameraModeController = require(script.Parent.CameraModeController)
+local Trove = require(Packages.trove)
+local Ripple = require(Packages.ripple)
 
 local ViewmodelController = {}
 
@@ -20,6 +23,9 @@ local weaponKick = 0
 local reloadDip = 0
 local firePose = 0
 local supportPose = 0
+local trove = Trove.new()
+local fireMotion = Ripple.createMotion(0, { start = true })
+local reloadMotion = Ripple.createMotion(0, { start = true })
 
 -- Configuration
 local ASSETS_FOLDER = ReplicatedStorage:FindFirstChild("Assets") or ReplicatedStorage
@@ -131,13 +137,19 @@ function ViewmodelController.SetAiming(enabled)
 end
 
 function ViewmodelController.PlayWeaponKick()
-	weaponKick = math.min(weaponKick + 1, 1)
-	firePose = math.min(firePose + 1, 1)
-	supportPose = math.min(supportPose + 0.7, 1)
+	fireMotion:set(1)
+	fireMotion:spring(0, {
+		tension = 260,
+		friction = 22,
+	})
 end
 
 function ViewmodelController.PlayReloadDip()
-	reloadDip = 1
+	reloadMotion:set(1)
+	reloadMotion:spring(0, {
+		tension = 140,
+		friction = 18,
+	})
 end
 
 function ViewmodelController.GetMuzzleTransform()
@@ -181,7 +193,17 @@ function ViewmodelController.Start()
 	if player.Character then
 		onCharacterAdded(player.Character)
 	end
-	player.CharacterAdded:Connect(onCharacterAdded)
+	trove:Connect(player.CharacterAdded, onCharacterAdded)
+	trove:Add(fireMotion, "destroy")
+	trove:Add(reloadMotion, "destroy")
+	trove:Add(fireMotion:onStep(function(value)
+		weaponKick = value
+		firePose = value
+		supportPose = math.min(value * 0.75, 1)
+	end))
+	trove:Add(reloadMotion:onStep(function(value)
+		reloadDip = value
+	end))
 
 	-- Input Binding
 	ContextActionService:BindAction("Aim", function(_actionName, inputState)
@@ -191,8 +213,11 @@ function ViewmodelController.Start()
 			ViewmodelController.SetAiming(false)
 		end
 	end, false, Enum.UserInputType.MouseButton2, Enum.KeyCode.ButtonL2)
+	trove:Add(function()
+		ContextActionService:UnbindAction("Aim")
+	end)
 
-	RunService.RenderStepped:Connect(function(dt)
+	trove:Connect(RunService.RenderStepped, function(dt)
 		local isFirstPerson = (player.CameraMode == Enum.CameraMode.LockFirstPerson)
 
 		if not viewmodel then
@@ -240,10 +265,6 @@ function ViewmodelController.Start()
 		local bobY = math.sin(time * (isMoving and BOB_SPEED or 1))
 			* (isMoving and currentBobIntensity or currentBobIntensity * 0.2)
 		local bobX = math.cos(time * (isMoving and BOB_SPEED / 2 or 0.5)) * (isMoving and currentBobIntensity or 0)
-		weaponKick = weaponKick + (0 - weaponKick) * math.min(dt * 18, 1)
-		reloadDip = reloadDip + (0 - reloadDip) * math.min(dt * 6, 1)
-		firePose = firePose + (0 - firePose) * math.min(dt * 24, 1)
-		supportPose = supportPose + (0 - supportPose) * math.min(dt * 14, 1)
 		local bobCFrame = CFrame.new(bobX, bobY - (reloadDip * 0.12), -weaponKick * 0.18)
 		local rightFireCFrame = CFrame.new(0.06 * firePose, 0, -0.26 * firePose)
 			* CFrame.Angles(math.rad(-18 * firePose), math.rad(8 * firePose), math.rad(10 * firePose))
@@ -261,6 +282,10 @@ function ViewmodelController.Start()
 			rightArm.CFrame = camera.CFrame * currentRight * bobCFrame * rightFireCFrame
 		end
 	end)
+end
+
+function ViewmodelController.Destroy()
+	trove:Destroy()
 end
 
 return ViewmodelController

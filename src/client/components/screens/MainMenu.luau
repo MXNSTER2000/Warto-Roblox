@@ -12,9 +12,9 @@ local SplashScreen = require(script.Parent.SplashScreen)
 local HUD = require(script.Parent.HUD)
 local PauseMenu = require(script.Parent.PauseMenu)
 local InventoryScreen = require(script.Parent.Parent.ui.Inventory.InventoryScreen)
-local SaveSlotsController = require(script.Parent.Parent.Parent.controllers.SaveSlotsController)
 local MenuButton = require(script.Parent.Parent.ui.MenuButton)
 local MenuStyledText = require(script.Parent.Parent.ui.MenuStyledText)
+local UISignals = require(script.Parent.Parent.Parent.utils.Signals.UISignals)
 
 local function MainMenu(props)
 	local localPlayer = Players.LocalPlayer
@@ -83,11 +83,14 @@ local function MainMenu(props)
 	end, {})
 
 	React.useEffect(function()
-		return SaveSlotsController.SubscribeOpenManager(function()
+		local connection = UISignals.OpenSaveManager:Connect(function()
 			if isPlaying then
 				setInGamePage("SaveManagement")
 			end
 		end)
+		return function()
+			connection:Disconnect()
+		end
 	end, { isPlaying })
 
 	-- Handle Mouse Behavior based on UI state

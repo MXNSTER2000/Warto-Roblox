@@ -37,3 +37,8 @@ The repo now includes a survival-horror vertical slice prototype with:
 4. Fire into the procedural targets behind the spawn lane.
 5. Pick up `Handgun Ammo` and confirm reserve ammo increases.
 6. Save after firing, then load the slot and confirm ammo state restores.
+
+## Runtime Utility Conventions
+- Use `signal` for local-only module event flow instead of manual callback tables.
+- Use `trove` when a controller or service owns connections, temporary instances, or transient cleanup.
+- Use `ripple` only for restrained feedback and menu motion that support the horror tone.

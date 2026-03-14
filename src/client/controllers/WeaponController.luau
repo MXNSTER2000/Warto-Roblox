@@ -5,20 +5,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RemoteNames = require(ReplicatedStorage.Shared.network.RemoteNames)
 local Remotes = require(ReplicatedStorage.Shared.network.Remotes)
 local RuntimeStateController = require(script.Parent.RuntimeStateController)
+local WeaponSignals = require(script.Parent.Parent.utils.Signals.WeaponSignals)
 
 local WeaponController = {}
 
 local requestFireWeaponRemote: RemoteEvent
 local requestReloadWeaponRemote: RemoteEvent
 local isStarted = false
-local localEventListeners = {}
 local lastDryFireAt = 0
-
-local function emitLocalEvent(event)
-	for _, listener in ipairs(localEventListeners) do
-		listener(event)
-	end
-end
 
 local function canUseWeapon(): boolean
 	local state = RuntimeStateController.GetState()
@@ -52,19 +46,6 @@ function WeaponController.Start()
 	end)
 end
 
-function WeaponController.SubscribeLocalEvents(listener)
-	table.insert(localEventListeners, listener)
-
-	return function()
-		for index, callback in ipairs(localEventListeners) do
-			if callback == listener then
-				table.remove(localEventListeners, index)
-				break
-			end
-		end
-	end
-end
-
 function WeaponController.Fire()
 	if not canUseWeapon() then
 		return
@@ -85,8 +66,7 @@ function WeaponController.Fire()
 	requestFireWeaponRemote:FireServer(origin, lookVector)
 
 	if canPlayLocalFireFeedback() then
-		emitLocalEvent({
-			Type = "FireRequested",
+		WeaponSignals.FireRequested:Fire({
 			Origin = origin,
 			Direction = lookVector,
 		})
@@ -99,9 +79,7 @@ function WeaponController.Reload()
 	end
 
 	requestReloadWeaponRemote:FireServer()
-	emitLocalEvent({
-		Type = "ReloadRequested",
-	})
+	WeaponSignals.ReloadRequested:Fire()
 end
 
 return WeaponController

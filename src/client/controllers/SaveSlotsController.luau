@@ -1,24 +1,27 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Packages = ReplicatedStorage.Packages
 
 local RemoteNames = require(ReplicatedStorage.Shared.network.RemoteNames)
 local Remotes = require(ReplicatedStorage.Shared.network.Remotes)
+local Signal = require(Packages.signal)
+local Trove = require(Packages.trove)
+local UISignals = require(script.Parent.Parent.utils.Signals.UISignals)
 
 local SaveSlotsController = {}
 
 local currentSlots = {}
-local listeners = {}
 local isStarted = false
 local saveSlotsUpdatedRemote: RemoteEvent
 local requestSaveSlotsRemote: RemoteFunction
 local requestLoadSlotRemote: RemoteFunction
 local requestSaveSlotRemote: RemoteFunction
 local openSaveManagerRemote: RemoteEvent
-local openManagerListeners = {}
+local trove = Trove.new()
+
+SaveSlotsController.SlotsUpdated = Signal.new()
 
 local function notify()
-	for _, listener in ipairs(listeners) do
-		listener(currentSlots)
-	end
+	SaveSlotsController.SlotsUpdated:Fire(currentSlots)
 end
 
 function SaveSlotsController.Start()
@@ -33,15 +36,13 @@ function SaveSlotsController.Start()
 	requestSaveSlotRemote = Remotes.GetRemoteFunction(RemoteNames.RequestSaveSlot)
 	openSaveManagerRemote = Remotes.GetRemoteEvent(RemoteNames.OpenSaveManager)
 
-	saveSlotsUpdatedRemote.OnClientEvent:Connect(function(nextSlots)
+	trove:Connect(saveSlotsUpdatedRemote.OnClientEvent, function(nextSlots)
 		currentSlots = nextSlots or {}
 		notify()
 	end)
 
-	openSaveManagerRemote.OnClientEvent:Connect(function()
-		for _, listener in ipairs(openManagerListeners) do
-			listener()
-		end
+	trove:Connect(openSaveManagerRemote.OnClientEvent, function()
+		UISignals.OpenSaveManager:Fire()
 	end)
 
 	local ok, result = pcall(function()
@@ -53,35 +54,8 @@ function SaveSlotsController.Start()
 	end
 end
 
-function SaveSlotsController.SubscribeOpenManager(listener)
-	table.insert(openManagerListeners, listener)
-
-	return function()
-		for index, callback in ipairs(openManagerListeners) do
-			if callback == listener then
-				table.remove(openManagerListeners, index)
-				break
-			end
-		end
-	end
-end
-
 function SaveSlotsController.GetSlots()
 	return currentSlots
-end
-
-function SaveSlotsController.Subscribe(listener)
-	table.insert(listeners, listener)
-	listener(currentSlots)
-
-	return function()
-		for index, callback in ipairs(listeners) do
-			if callback == listener then
-				table.remove(listeners, index)
-				break
-			end
-		end
-	end
 end
 
 function SaveSlotsController.LoadSlot(slotId: string)
@@ -96,6 +70,11 @@ function SaveSlotsController.SaveSlot(slotId: string)
 		return requestSaveSlotRemote:InvokeServer(slotId)
 	end)
 	return ok and result == true
+end
+
+function SaveSlotsController.Destroy()
+	trove:Destroy()
+	SaveSlotsController.SlotsUpdated:DisconnectAll()
 end
 
 return SaveSlotsController

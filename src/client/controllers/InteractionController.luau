@@ -3,9 +3,11 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
+local Packages = ReplicatedStorage.Packages
 
 local RemoteNames = require(ReplicatedStorage.Shared.network.RemoteNames)
 local Remotes = require(ReplicatedStorage.Shared.network.Remotes)
+local Trove = require(Packages.trove)
 
 local InteractionController = {}
 
@@ -20,6 +22,7 @@ local isStarted = false
 local billboardGui: BillboardGui?
 local billboardLabel: TextLabel?
 local targetHighlight: Highlight?
+local trove = Trove.new()
 
 local function resolveAdornee(target: Instance?): Instance?
 	if not target then
@@ -49,6 +52,7 @@ local function ensurePromptVisuals()
 	billboardGui.AlwaysOnTop = true
 	billboardGui.Enabled = false
 	billboardGui.Parent = playerGui
+	trove:Add(billboardGui)
 
 	local frame = Instance.new("Frame")
 	frame.Size = UDim2.fromScale(1, 1)
@@ -86,6 +90,7 @@ local function ensurePromptVisuals()
 	targetHighlight.OutlineTransparency = 0.15
 	targetHighlight.Enabled = false
 	targetHighlight.Parent = playerGui
+	trove:Add(targetHighlight)
 end
 
 local function hidePromptVisuals()
@@ -217,7 +222,14 @@ function InteractionController.Start()
 	ensurePromptVisuals()
 
 	ContextActionService:BindAction(ACTION_NAME, onInteractAction, false, Enum.KeyCode.E, Enum.KeyCode.ButtonX)
-	heartbeatConnection = RunService.Heartbeat:Connect(sampleTarget)
+	trove:Add(function()
+		ContextActionService:UnbindAction(ACTION_NAME)
+	end)
+	heartbeatConnection = trove:Connect(RunService.Heartbeat, sampleTarget)
+end
+
+function InteractionController.Destroy()
+	trove:Destroy()
 end
 
 return InteractionController

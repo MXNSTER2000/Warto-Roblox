@@ -1,14 +1,48 @@
 local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Packages = ReplicatedStorage.Packages
 
 local RemoteNames = require(ReplicatedStorage.Shared.network.RemoteNames)
 local Remotes = require(ReplicatedStorage.Shared.network.Remotes)
-local WeaponController = require(script.Parent.WeaponController)
 local ViewmodelController = require(script.Parent.ViewmodelController)
+local WeaponSignals = require(script.Parent.Parent.utils.Signals.WeaponSignals)
+local Trove = require(Packages.trove)
+local Ripple = require(Packages.ripple)
 
 local WeaponFeedbackController = {}
 
 local isStarted = false
+local trove = Trove.new()
+
+local function createTransientEffect(part: BasePart, updateVisual: (number) -> ())
+	local effectTrove = Trove.new()
+	local motion = Ripple.createMotion(1, {
+		start = true,
+	})
+
+	effectTrove:Add(part)
+	effectTrove:Add(motion, "destroy")
+	effectTrove:Add(motion:onStep(function(value)
+		updateVisual(value)
+	end))
+	effectTrove:Add(motion:onComplete(function(value)
+		if value <= 0.05 then
+			effectTrove:Destroy()
+		end
+	end))
+	effectTrove:Add(function()
+		if part.Parent then
+			part:Destroy()
+		end
+	end)
+
+	task.defer(function()
+		motion:spring(0, {
+			tension = 340,
+			friction = 30,
+		})
+	end)
+end
 
 local function createMuzzleFlash(origin: Vector3, direction: Vector3)
 	local flash = Instance.new("Part")
@@ -28,10 +62,12 @@ local function createMuzzleFlash(origin: Vector3, direction: Vector3)
 	light.Range = 8
 	light.Parent = flash
 
-	task.delay(0.05, function()
-		if flash.Parent then
-			flash:Destroy()
-		end
+	createTransientEffect(flash, function(value)
+		local scale = 0.16 + (0.22 * value)
+		flash.Size = Vector3.new(scale, scale, scale)
+		flash.Transparency = 1 - (value * 0.9)
+		light.Brightness = 0.6 + (value * 2.4)
+		light.Range = 1.5 + (value * 6.5)
 	end)
 end
 
@@ -46,10 +82,11 @@ local function createHitMarker(hitPosition: Vector3)
 	marker.Color = Color3.fromRGB(255, 220, 140)
 	marker.Position = hitPosition
 	marker.Parent = Workspace
-	task.delay(0.08, function()
-		if marker.Parent then
-			marker:Destroy()
-		end
+
+	createTransientEffect(marker, function(value)
+		local scale = 0.16 + (0.28 * value)
+		marker.Size = Vector3.new(scale, scale, scale)
+		marker.Transparency = 1 - (value * 0.92)
 	end)
 end
 
@@ -77,17 +114,21 @@ function WeaponFeedbackController.Start()
 
 	isStarted = true
 
-	WeaponController.SubscribeLocalEvents(function(event)
-		if event.Type == "FireRequested" then
-			WeaponFeedbackController.PlayFireFeedback(event.Origin, event.Direction)
-		elseif event.Type == "ReloadRequested" then
-			WeaponFeedbackController.PlayReloadFeedback()
-		end
+	trove:Connect(WeaponSignals.FireRequested, function(event)
+		WeaponFeedbackController.PlayFireFeedback(event.Origin, event.Direction)
 	end)
 
-	Remotes.GetRemoteEvent(RemoteNames.WeaponHitConfirmed).OnClientEvent:Connect(function(hitPosition: Vector3)
+	trove:Connect(WeaponSignals.ReloadRequested, function()
+		WeaponFeedbackController.PlayReloadFeedback()
+	end)
+
+	trove:Connect(Remotes.GetRemoteEvent(RemoteNames.WeaponHitConfirmed).OnClientEvent, function(hitPosition: Vector3)
 		createHitMarker(hitPosition)
 	end)
+end
+
+function WeaponFeedbackController.Destroy()
+	trove:Destroy()
 end
 
 return WeaponFeedbackController
