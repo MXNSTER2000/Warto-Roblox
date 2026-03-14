@@ -63,6 +63,9 @@ ToastController.Start()
 local WeaponController = require(script.controllers.WeaponController)
 WeaponController.Start()
 
+local WeaponFeedbackController = require(script.controllers.WeaponFeedbackController)
+WeaponFeedbackController.Start()
+
 local root = ReactRoblox.createRoot(handle)
 
 root:render(React.createElement(MainMenu, {

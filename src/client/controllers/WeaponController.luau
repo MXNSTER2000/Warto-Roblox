@@ -10,12 +10,24 @@ local WeaponController = {}
 
 local requestFireWeaponRemote: RemoteEvent
 local requestReloadWeaponRemote: RemoteEvent
-local weaponHitConfirmedRemote: RemoteEvent
 local isStarted = false
+local localEventListeners = {}
+local lastDryFireAt = 0
+
+local function emitLocalEvent(event)
+	for _, listener in ipairs(localEventListeners) do
+		listener(event)
+	end
+end
 
 local function canUseWeapon(): boolean
 	local state = RuntimeStateController.GetState()
 	return state.EquippedWeaponId ~= nil and state.IsDead ~= true
+end
+
+local function canPlayLocalFireFeedback(): boolean
+	local state = RuntimeStateController.GetState()
+	return state.EquippedWeaponId ~= nil and state.IsReloading ~= true and state.AmmoInMagazine > 0
 end
 
 function WeaponController.Start()
@@ -26,7 +38,6 @@ function WeaponController.Start()
 	isStarted = true
 	requestFireWeaponRemote = Remotes.GetRemoteEvent(RemoteNames.RequestFireWeapon)
 	requestReloadWeaponRemote = Remotes.GetRemoteEvent(RemoteNames.RequestReloadWeapon)
-	weaponHitConfirmedRemote = Remotes.GetRemoteEvent(RemoteNames.WeaponHitConfirmed)
 
 	UserInputService.InputBegan:Connect(function(input: InputObject, gameProcessedEvent: boolean)
 		if gameProcessedEvent or not canUseWeapon() then
@@ -34,36 +45,24 @@ function WeaponController.Start()
 		end
 
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
-			local currentCamera = Workspace.CurrentCamera
-			local lookVector = currentCamera and currentCamera.CFrame.LookVector or Vector3.new(0, 0, -1)
-			requestFireWeaponRemote:FireServer(lookVector)
+			WeaponController.Fire()
 		elseif input.KeyCode == Enum.KeyCode.R then
-			requestReloadWeaponRemote:FireServer()
+			WeaponController.Reload()
 		end
 	end)
+end
 
-	weaponHitConfirmedRemote.OnClientEvent:Connect(function(hitPosition: Vector3)
-		local currentCamera = Workspace.CurrentCamera
-		if not currentCamera then
-			return
-		end
+function WeaponController.SubscribeLocalEvents(listener)
+	table.insert(localEventListeners, listener)
 
-		local marker = Instance.new("Part")
-		marker.Name = "WeaponHitMarker"
-		marker.Shape = Enum.PartType.Ball
-		marker.Size = Vector3.new(0.45, 0.45, 0.45)
-		marker.Anchored = true
-		marker.CanCollide = false
-		marker.Material = Enum.Material.Neon
-		marker.Color = Color3.fromRGB(255, 220, 140)
-		marker.Position = hitPosition
-		marker.Parent = Workspace
-		task.delay(0.08, function()
-			if marker.Parent then
-				marker:Destroy()
+	return function()
+		for index, callback in ipairs(localEventListeners) do
+			if callback == listener then
+				table.remove(localEventListeners, index)
+				break
 			end
-		end)
-	end)
+		end
+	end
 end
 
 function WeaponController.Fire()
@@ -71,9 +70,27 @@ function WeaponController.Fire()
 		return
 	end
 
+	local state = RuntimeStateController.GetState()
+	if state.AmmoInMagazine <= 0 then
+		local now = os.clock()
+		if now - lastDryFireAt < 0.25 then
+			return
+		end
+		lastDryFireAt = now
+	end
+
 	local currentCamera = Workspace.CurrentCamera
+	local origin = currentCamera and currentCamera.CFrame.Position or Vector3.zero
 	local lookVector = currentCamera and currentCamera.CFrame.LookVector or Vector3.new(0, 0, -1)
-	requestFireWeaponRemote:FireServer(lookVector)
+	requestFireWeaponRemote:FireServer(origin, lookVector)
+
+	if canPlayLocalFireFeedback() then
+		emitLocalEvent({
+			Type = "FireRequested",
+			Origin = origin,
+			Direction = lookVector,
+		})
+	end
 end
 
 function WeaponController.Reload()
@@ -82,6 +99,9 @@ function WeaponController.Reload()
 	end
 
 	requestReloadWeaponRemote:FireServer()
+	emitLocalEvent({
+		Type = "ReloadRequested",
+	})
 end
 
 return WeaponController

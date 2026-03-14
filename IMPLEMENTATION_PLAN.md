@@ -10,6 +10,16 @@
 
 ---
 
+## Current Status
+
+The repo now has a working prototype handgun loop on top of the vertical slice baseline. Completed or in-progress combat milestones include:
+
+- completed: handgun input, server ammo authority, HUD ammo readout, ammo pickups, and procedural targets
+- completed: target damage routing through `ProceduralTargetService`
+- completed: local fire/reload feedback controller and viewmodel kick/reload dip hooks
+- completed: weapon runtime serialization and in-memory slot save/load wiring
+- remaining polish: stronger Studio verification of save/load UI flow and future threat combat reactions
+
 ## Scope Check
 
 This spec spans multiple subsystems: networking, player state, interactions, inventory, objectives, enemy logic, persistence, and UI integration. That is large, but still acceptable as one vertical-slice plan because every subsystem contributes directly to one playable end-to-end slice. Do not expand beyond the slice described here.

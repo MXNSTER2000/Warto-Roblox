@@ -15,3 +15,25 @@ rojo serve
 ```
 
 For more help, check out [the Rojo documentation](https://rojo.space/docs).
+
+## Current Prototype Scope
+The repo now includes a survival-horror vertical slice prototype with:
+
+- server-authoritative runtime state, inventory, interaction, and handgun logic
+- procedural test pickups for flashlight, key, fuse, herb, and handgun ammo
+- a procedural target lane for weapon testing
+- HUD objective, toast, and ammo feedback wired to live state
+
+## Weapon Controls
+- `LMB`: fire handgun
+- `R`: reload handgun
+- `B`: open inventory
+- `E`: interact with world objects
+
+## Studio Validation Flow
+1. Run `rojo build -o "Horror Game.rbxlx"` or `rojo serve`.
+2. Open the place in Roblox Studio.
+3. Spawn and confirm the handgun HUD readout is visible.
+4. Fire into the procedural targets behind the spawn lane.
+5. Pick up `Handgun Ammo` and confirm reserve ammo increases.
+6. Save after firing, then load the slot and confirm ammo state restores.

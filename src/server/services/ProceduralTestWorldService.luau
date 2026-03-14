@@ -64,7 +64,8 @@ local function createInteractable(parent: Instance, config)
 	return part
 end
 
-function ProceduralTestWorldService.Init(_context)
+function ProceduralTestWorldService.Init(context)
+	local proceduralTargetService = context and context.ProceduralTargetService
 	local folder = Workspace:FindFirstChild("ProceduralTestWorld")
 	if folder then
 		folder:Destroy()
@@ -195,16 +196,14 @@ function ProceduralTestWorldService.Init(_context)
 	})
 
 	for index = 1, 4 do
-		local target = createPart(
-			`WeaponTarget{index}`,
-			Vector3.new(3, 5, 1),
-			Vector3.new(-8 + (index * 8), 3, -28),
-			Color3.fromRGB(110, 110, 110)
-		)
-		target.Material = Enum.Material.Metal
-		target:SetAttribute("WeaponTarget", true)
-		target:SetAttribute("Health", 100)
-		target.Parent = folder
+		if proceduralTargetService and proceduralTargetService.CreateTarget then
+			proceduralTargetService.CreateTarget(folder, {
+				Name = `WeaponTarget{index}`,
+				Position = Vector3.new(-8 + (index * 8), 3, -28),
+				Health = index == 4 and 160 or 100,
+				Color = Color3.fromRGB(110, 110, 110),
+			})
+		end
 	end
 end
 

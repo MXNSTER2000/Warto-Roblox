@@ -39,6 +39,13 @@ local function HUD()
 	local ammoText = if runtimeState.EquippedWeaponId
 		then `{runtimeState.AmmoInMagazine}/{runtimeState.ReserveAmmo}`
 		else "--/--"
+	local weaponStatus = if runtimeState.IsReloading
+		then "RELOADING"
+		elseif runtimeState.EquippedWeaponId and runtimeState.AmmoInMagazine <= 0
+		then "EMPTY"
+		elseif runtimeState.EquippedWeaponId
+		then "READY"
+		else "UNARMED"
 	local toastElements = {}
 
 	-- UI State
@@ -609,10 +616,21 @@ local function HUD()
 				Size = UDim2.new(1, -16, 0, 18),
 				Position = UDim2.fromOffset(8, 54),
 				BackgroundTransparency = 1,
-				Text = runtimeState.IsReloading and "RELOADING..." or "LMB FIRE   R RELOAD",
-				TextColor3 = runtimeState.IsReloading and Color3.fromRGB(255, 190, 120) or Color3.fromRGB(145, 145, 145),
+				Text = weaponStatus,
+				TextColor3 = runtimeState.IsReloading and Color3.fromRGB(255, 190, 120)
+					or (weaponStatus == "EMPTY" and Color3.fromRGB(255, 150, 120) or Color3.fromRGB(145, 145, 145)),
 				Font = Enum.Font.Bodoni,
-				TextSize = 14,
+				TextSize = 16,
+				TextXAlignment = Enum.TextXAlignment.Left,
+			}),
+			ControlsHint = React.createElement("TextLabel", {
+				Size = UDim2.new(1, -16, 0, 16),
+				Position = UDim2.fromOffset(8, 60),
+				BackgroundTransparency = 1,
+				Text = "LMB FIRE   R RELOAD",
+				TextColor3 = Color3.fromRGB(120, 120, 120),
+				Font = Enum.Font.Bodoni,
+				TextSize = 12,
 				TextXAlignment = Enum.TextXAlignment.Left,
 			}),
 		}),

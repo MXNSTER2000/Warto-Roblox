@@ -1,0 +1,9 @@
+-- This spec is staged for the future Luau test runner.
+-- Validate behavior for now by requiring WeaponRules from Studio command bar or a temporary server script.
+--
+-- Expected cases:
+-- 1. CanFire returns false when magazine is empty.
+-- 2. ApplyFire reduces AmmoInMagazine by 1 and records LastFiredAt.
+-- 3. CanReload returns false when reserve ammo is 0.
+-- 4. ApplyReload fills up to MagazineSize and subtracts from ReserveAmmo.
+-- 5. ApplyReload leaves extra reserve ammo untouched.

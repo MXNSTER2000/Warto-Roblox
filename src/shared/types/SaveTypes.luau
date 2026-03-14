@@ -10,6 +10,12 @@ export type SavePayload = {
 	Flags: {
 		[string]: boolean,
 	},
+	Weapon: {
+		EquippedWeaponId: string?,
+		AmmoInMagazine: number,
+		ReserveAmmo: number,
+		IsReloading: boolean,
+	}?,
 }
 
 return {}

@@ -16,6 +16,8 @@ local loadedAnimations = {}
 local currentAnim = nil
 local isAiming = false
 local aimWeight = 0 -- 0 = Hip, 1 = Aim
+local weaponKick = 0
+local reloadDip = 0
 
 -- Configuration
 local ASSETS_FOLDER = ReplicatedStorage:FindFirstChild("Assets") or ReplicatedStorage
@@ -126,6 +128,42 @@ function ViewmodelController.SetAiming(enabled)
 	CameraModeController.SetAiming(enabled)
 end
 
+function ViewmodelController.PlayWeaponKick()
+	weaponKick = math.min(weaponKick + 1, 1)
+end
+
+function ViewmodelController.PlayReloadDip()
+	reloadDip = 1
+end
+
+function ViewmodelController.GetMuzzleTransform()
+	if not camera then
+		return nil, nil
+	end
+
+	if viewmodel then
+		local muzzlePart = viewmodel:FindFirstChild("Muzzle")
+		if muzzlePart and muzzlePart:IsA("BasePart") then
+			return muzzlePart.Position, muzzlePart.CFrame.LookVector
+		end
+
+		local rightHand = viewmodel:FindFirstChild("RightHand")
+		if rightHand and rightHand:IsA("BasePart") then
+			local muzzleOffset = rightHand.CFrame * CFrame.new(0, 0, -1.1)
+			return muzzleOffset.Position, muzzleOffset.LookVector
+		end
+
+		local rightArm = viewmodel:FindFirstChild("RightArm")
+		if rightArm and rightArm:IsA("BasePart") then
+			local muzzleOffset = rightArm.CFrame * CFrame.new(0, 0, -1.1)
+			return muzzleOffset.Position, muzzleOffset.LookVector
+		end
+	end
+
+	local fallback = camera.CFrame * CFrame.new(0.5, -0.35, -1.2)
+	return fallback.Position, fallback.LookVector
+end
+
 function ViewmodelController.Start()
 	VIEWMODEL_TEMPLATE = ReplicatedStorage:WaitForChild("Assets", 2)
 		and ReplicatedStorage.Assets:FindFirstChild("Viewmodel")
@@ -198,7 +236,9 @@ function ViewmodelController.Start()
 		local bobY = math.sin(time * (isMoving and BOB_SPEED or 1))
 			* (isMoving and currentBobIntensity or currentBobIntensity * 0.2)
 		local bobX = math.cos(time * (isMoving and BOB_SPEED / 2 or 0.5)) * (isMoving and currentBobIntensity or 0)
-		local bobCFrame = CFrame.new(bobX, bobY, 0)
+		weaponKick = weaponKick + (0 - weaponKick) * math.min(dt * 18, 1)
+		reloadDip = reloadDip + (0 - reloadDip) * math.min(dt * 6, 1)
+		local bobCFrame = CFrame.new(bobX, bobY - (reloadDip * 0.12), -weaponKick * 0.18)
 
 		-- Interpolate Offsets
 		local currentLeft = OFFSET_HIP_LEFT:Lerp(OFFSET_AIM_LEFT, aimWeight)

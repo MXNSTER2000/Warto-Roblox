@@ -17,3 +17,6 @@ Recent history follows short Conventional Commit prefixes such as `feat:`. Conti
 
 ## Configuration Notes
 Do not hand-edit generated package contents in `Packages/` or `ServerPackages/`. Update source in `src/`, then rebuild through Wally and Rojo. Keep `default.project.json` aligned with any new top-level source folders.
+
+## Weapon Prototype Notes
+Current weapon work touches `src/server/services/WeaponService.luau`, `src/client/controllers/WeaponController.luau`, `src/client/controllers/WeaponFeedbackController.luau`, and `src/server/components/Targets/`. When changing combat behavior, validate both `rojo build -o "Horror Game.rbxlx"` and the procedural Studio test lane.
