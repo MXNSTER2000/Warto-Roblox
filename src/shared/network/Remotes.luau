@@ -51,6 +51,7 @@ function Remotes.EnsureRuntime()
 	Remotes.GetRemoteEvent(RemoteNames.InventoryUpdated)
 	Remotes.GetRemoteEvent(RemoteNames.SaveSlotsUpdated)
 	Remotes.GetRemoteEvent(RemoteNames.InteractionPromptUpdated)
+	Remotes.GetRemoteEvent(RemoteNames.ToastPushed)
 	Remotes.GetRemoteFunction(RemoteNames.RequestLoadSlot)
 	Remotes.GetRemoteFunction(RemoteNames.RequestSaveSlot)
 end

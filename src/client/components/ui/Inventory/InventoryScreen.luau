@@ -2,8 +2,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Packages = ReplicatedStorage.Packages
 local React = require(Packages.react)
 
+local ObjectiveTypes = require(ReplicatedStorage.Shared.types.ObjectiveTypes)
 local InventoryTypes = require(ReplicatedStorage.Shared.types.InventoryTypes)
-local RuntimeStateController = require(script.Parent.Parent.Parent.controllers.RuntimeStateController)
+local InventoryController = require(script.Parent.Parent.Parent.Parent.controllers.InventoryController)
+local RuntimeStateController = require(script.Parent.Parent.Parent.Parent.controllers.RuntimeStateController)
 local InventoryGrid = require(script.Parent.InventoryGrid)
 local MenuButton = require(script.Parent.Parent.MenuButton)
 
@@ -13,105 +15,12 @@ type Props = {
 
 local function InventoryScreen(_props: Props)
 	local runtimeState, setRuntimeState = React.useState(RuntimeStateController.GetState())
+	local items, setItems = React.useState(InventoryController.GetInventory())
 	local gridConfig = {
 		GridWidth = 10,
 		GridHeight = 8,
 		SlotSize = 40,
 	}
-
-	local items, setItems = React.useState({
-		{
-			Id = "handgun",
-			Name = "LEMI Handgun",
-			Description = "Standard issue handgun.",
-			Image = "rbxassetid://6079455646",
-			Size = { Width = 2, Height = 1 },
-			Position = { X = 1, Y = 1 },
-			Rotation = 0,
-		},
-		{
-			Id = "ammo_handgun",
-			Name = "Handgun Ammo",
-			Description = "9mm rounds.",
-			Image = "rbxassetid://6079455646",
-			Size = { Width = 1, Height = 1 },
-			Position = { X = 3, Y = 1 },
-			Rotation = 0,
-		},
-		{
-			Id = "herb_green",
-			Name = "Green Herb",
-			Description = "Restores a small amount of health.",
-			Image = "rbxassetid://6079455646",
-			Size = { Width = 1, Height = 1 },
-			Position = { X = 1, Y = 2 },
-			Rotation = 0,
-		},
-		-- Tetris Pack (Placeholders)
-		{
-			Id = "block_i",
-			Name = "Block I",
-			Description = "A straight Tetris block.",
-			Image = "rbxassetid://130548239651753",
-			Size = { Width = 4, Height = 1 },
-			Position = { X = 5, Y = 1 },
-			Rotation = 0,
-		},
-		{
-			Id = "block_o",
-			Name = "Block O",
-			Description = "A square Tetris block.",
-			Image = "rbxassetid://133014662741235",
-			Size = { Width = 2, Height = 2 },
-			Position = { X = 3, Y = 2 },
-			Rotation = 0,
-		},
-		{
-			Id = "block_t",
-			Name = "Block T",
-			Description = "A T-shaped Tetris block.",
-			Image = "rbxassetid://126074344077179",
-			Size = { Width = 3, Height = 2 },
-			Position = { X = 6, Y = 2 },
-			Rotation = 0,
-		},
-		{
-			Id = "block_j",
-			Name = "Block J",
-			Description = "A J-shaped Tetris block.",
-			Image = "rbxassetid://136874251086133",
-			Size = { Width = 3, Height = 2 },
-			Position = { X = 1, Y = 4 },
-			Rotation = 0,
-		},
-		{
-			Id = "block_l",
-			Name = "Block L",
-			Description = "An L-shaped Tetris block.",
-			Image = "rbxassetid://112643159117945",
-			Size = { Width = 3, Height = 2 },
-			Position = { X = 5, Y = 4 },
-			Rotation = 0,
-		},
-		{
-			Id = "block_s",
-			Name = "Block S",
-			Description = "An S-shaped Tetris block.",
-			Image = "rbxassetid://130307563873573",
-			Size = { Width = 3, Height = 2 },
-			Position = { X = 1, Y = 7 },
-			Rotation = 0,
-		},
-		{
-			Id = "block_z",
-			Name = "Block Z",
-			Description = "A Z-shaped Tetris block.",
-			Image = "rbxassetid://101342692545664",
-			Size = { Width = 3, Height = 2 },
-			Position = { X = 5, Y = 7 },
-			Rotation = 0,
-		},
-	})
 
 	local selectedItem, setSelectedItem = React.useState(nil :: InventoryTypes.InventoryItem?)
 	local activeTab, setActiveTab = React.useState("INVENTORY") -- "INVENTORY" | "MAP" | "FILES"
@@ -121,6 +30,27 @@ local function InventoryScreen(_props: Props)
 			setRuntimeState(nextState)
 		end)
 	end, {})
+
+	React.useEffect(function()
+		return InventoryController.Subscribe(function(nextInventory)
+			setItems(nextInventory)
+		end)
+	end, {})
+
+	React.useEffect(function()
+		if not selectedItem then
+			return
+		end
+
+		for _, item in ipairs(items) do
+			if item.Id == selectedItem.Id then
+				setSelectedItem(item)
+				return
+			end
+		end
+
+		setSelectedItem(nil)
+	end, { items, selectedItem })
 
 	local handleSelectItem = function(itemId: string)
 		local item = nil
@@ -181,19 +111,7 @@ local function InventoryScreen(_props: Props)
 
 	-- Function to rotate item (always allowed — revert happens on failed drop)
 	local function handleRotateItem(itemId: string)
-		setItems(function(prevItems)
-			local newItems = {}
-			for _, item in ipairs(prevItems) do
-				if item.Id == itemId then
-					local newItem = table.clone(item)
-					newItem.Rotation = (item.Rotation + 90) % 360
-					table.insert(newItems, newItem)
-				else
-					table.insert(newItems, item)
-				end
-			end
-			return newItems
-		end)
+		InventoryController.RotateItem(itemId)
 	end
 
 	return React.createElement("Frame", {
@@ -226,7 +144,7 @@ local function InventoryScreen(_props: Props)
 				Position = UDim2.fromOffset(0, 0),
 			}),
 			Text = React.createElement("TextLabel", {
-				Text = runtimeState.CurrentObjectiveText,
+				Text = ObjectiveTypes.getDescription(runtimeState.CurrentObjectiveId),
 				TextColor3 = Color3.fromRGB(200, 200, 200),
 				TextSize = 18,
 				Font = Enum.Font.Bodoni,
@@ -390,52 +308,7 @@ local function InventoryScreen(_props: Props)
 									return checkCollision(targetItem, targetX, targetY, targetItem.Rotation, items)
 								end,
 								OnMoveItem = function(itemId, newX, newY, originalRotation)
-									setItems(function(prevItems)
-										local itemToMove
-										for _, item in ipairs(prevItems) do
-											if item.Id == itemId then
-												itemToMove = item
-												break
-											end
-										end
-
-										if not itemToMove then
-											return prevItems
-										end
-
-										if
-											not checkCollision(itemToMove, newX, newY, itemToMove.Rotation, prevItems)
-										then
-											-- Valid placement: update position, keep current rotation
-											local newItems = {}
-											for _, item in ipairs(prevItems) do
-												if item.Id == itemId then
-													local newItem = table.clone(item)
-													newItem.Position = { X = newX, Y = newY }
-													table.insert(newItems, newItem)
-												else
-													table.insert(newItems, item)
-												end
-											end
-											return newItems
-										else
-											-- Failed placement: revert BOTH position and rotation
-											if originalRotation ~= nil and originalRotation ~= itemToMove.Rotation then
-												local newItems = {}
-												for _, item in ipairs(prevItems) do
-													if item.Id == itemId then
-														local newItem = table.clone(item)
-														newItem.Rotation = originalRotation
-														table.insert(newItems, newItem)
-													else
-														table.insert(newItems, item)
-													end
-												end
-												return newItems
-											end
-											return prevItems
-										end
-									end)
+									InventoryController.MoveItem(itemId, newX, newY)
 								end,
 							}),
 						})
@@ -532,7 +405,7 @@ local function InventoryScreen(_props: Props)
 						LayoutOrder = 1,
 						ZIndex = 2,
 						OnClick = function()
-							print("Use", selectedItem.Name)
+							InventoryController.UseItem(selectedItem.Id)
 						end,
 					}),
 
@@ -542,7 +415,7 @@ local function InventoryScreen(_props: Props)
 						LayoutOrder = 2,
 						ZIndex = 2,
 						OnClick = function()
-							print("Discard", selectedItem.Name)
+							setSelectedItem(nil)
 						end,
 					}),
 
@@ -552,7 +425,7 @@ local function InventoryScreen(_props: Props)
 						LayoutOrder = 3,
 						ZIndex = 2,
 						OnClick = function()
-							print("Inspect", selectedItem.Name)
+							setSelectedItem(selectedItem)
 						end,
 					}),
 				}) or nil,

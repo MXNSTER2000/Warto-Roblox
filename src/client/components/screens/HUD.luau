@@ -7,7 +7,9 @@ local React = require(Packages.react)
 local UserInputService = game:GetService("UserInputService")
 local FlashlightController = require(script.Parent.Parent.Parent.controllers.FlashlightController)
 local CameraModeController = require(script.Parent.Parent.Parent.controllers.CameraModeController)
+local InteractionController = require(script.Parent.Parent.Parent.controllers.InteractionController)
 local RuntimeStateController = require(script.Parent.Parent.Parent.controllers.RuntimeStateController)
+local ToastController = require(script.Parent.Parent.Parent.controllers.ToastController)
 local InventoryScreen = require(script.Parent.Parent.ui.Inventory.InventoryScreen)
 
 -- Mobile Controls Layout
@@ -30,6 +32,9 @@ local function HUD()
 	local battery = runtimeState.Battery / 100
 	local objective = runtimeState.CurrentObjectiveText
 	local showCrosshair = true
+	local toasts, setToasts = React.useState({})
+	local hasEscaped = runtimeState.Flags and runtimeState.Flags.SliceCompleted == true
+	local toastElements = {}
 
 	-- UI State
 	local isInventoryOpen, setIsInventoryOpen = React.useState(false)
@@ -47,6 +52,33 @@ local function HUD()
 	React.useEffect(function()
 		return RuntimeStateController.Subscribe(function(nextState)
 			setRuntimeState(nextState)
+		end)
+	end, {})
+
+	React.useEffect(function()
+		return ToastController.Subscribe(function(toast)
+			local toastId = tostring(os.clock()) .. tostring(math.random(1000, 9999))
+			setToasts(function(prev)
+				local nextToasts = table.clone(prev)
+				table.insert(nextToasts, {
+					Id = toastId,
+					Message = toast.Message or "Notification",
+					Variant = toast.Variant or "info",
+				})
+				return nextToasts
+			end)
+
+			task.delay(2.5, function()
+				setToasts(function(prev)
+					local nextToasts = {}
+					for _, entry in ipairs(prev) do
+						if entry.Id ~= toastId then
+							table.insert(nextToasts, entry)
+						end
+					end
+					return nextToasts
+				end)
+			end)
 		end)
 	end, {})
 
@@ -126,6 +158,51 @@ local function HUD()
 		setIsFirstPerson(function(v)
 			return not v
 		end)
+	end
+
+	for index, toast in ipairs(toasts) do
+		local accentColor = if toast.Variant == "success"
+			then Color3.fromRGB(130, 210, 140)
+			elseif toast.Variant == "warning"
+			then Color3.fromRGB(255, 190, 90)
+			else Color3.fromRGB(180, 180, 180)
+
+		toastElements[`Toast_{index}`] = React.createElement("Frame", {
+			Size = UDim2.fromOffset(280, 42),
+			BackgroundColor3 = Color3.fromRGB(10, 10, 10),
+			BackgroundTransparency = 0.2,
+			BorderSizePixel = 0,
+			LayoutOrder = index,
+		}, {
+			UICorner = React.createElement("UICorner", {
+				CornerRadius = UDim.new(0, 6),
+			}),
+			Stroke = React.createElement("UIStroke", {
+				Color = accentColor,
+				Thickness = 1,
+				Transparency = 0.15,
+			}),
+			Accent = React.createElement("Frame", {
+				Size = UDim2.new(0, 5, 1, 0),
+				BackgroundColor3 = accentColor,
+				BorderSizePixel = 0,
+			}, {
+				UICorner = React.createElement("UICorner", {
+					CornerRadius = UDim.new(0, 6),
+				}),
+			}),
+			Text = React.createElement("TextLabel", {
+				Size = UDim2.new(1, -18, 1, 0),
+				Position = UDim2.fromOffset(14, 0),
+				BackgroundTransparency = 1,
+				Text = string.upper(toast.Message),
+				TextColor3 = Color3.fromRGB(235, 235, 235),
+				TextStrokeTransparency = 0.7,
+				Font = Enum.Font.Bodoni,
+				TextSize = 18,
+				TextXAlignment = Enum.TextXAlignment.Left,
+			}),
+		})
 	end
 
 	return React.createElement("Frame", {
@@ -244,7 +321,7 @@ local function HUD()
 			Position = isMobile and UDim2.fromScale(0.98, 0.08) or UDim2.fromScale(0.98, 0.06),
 			Size = UDim2.fromOffset(300, 60),
 			BackgroundTransparency = 1,
-			Visible = not isInventoryOpen,
+			Visible = not isInventoryOpen and not hasEscaped,
 		}, {
 			Header = React.createElement("TextLabel", {
 				Text = "MISSION",
@@ -268,13 +345,29 @@ local function HUD()
 			}),
 		}),
 
+		ToastStack = React.createElement("Frame", {
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.fromScale(0.98, 0.16),
+			Size = UDim2.fromOffset(280, 180),
+			BackgroundTransparency = 1,
+			Visible = #toasts > 0 and not isInventoryOpen,
+		}, {
+			UIListLayout = React.createElement("UIListLayout", {
+				FillDirection = Enum.FillDirection.Vertical,
+				HorizontalAlignment = Enum.HorizontalAlignment.Right,
+				Padding = UDim.new(0, 8),
+				SortOrder = Enum.SortOrder.LayoutOrder,
+			}),
+			Toasts = React.createElement(React.Fragment, nil, toastElements),
+		}),
+
 		-- Status Cluster (Bottom Center - PUBG Style)
 		StatusCluster = React.createElement("Frame", {
 			AnchorPoint = Vector2.new(0.5, 1),
 			Position = UDim2.fromScale(0.5, 0.95),
 			Size = isMobile and UDim2.fromOffset(300, 50) or UDim2.fromOffset(400, 60),
 			BackgroundTransparency = 1,
-			Visible = not isInventoryOpen,
+			Visible = not isInventoryOpen and not hasEscaped,
 		}, {
 			-- Backpack Icon (Left of Health)
 			BackpackContainer = React.createElement("TextButton", {
@@ -361,7 +454,7 @@ local function HUD()
 			Position = UDim2.fromScale(0.98, 0.95),
 			Size = UDim2.fromOffset(250, 100),
 			BackgroundTransparency = 1,
-			Visible = not isInventoryOpen,
+			Visible = not isInventoryOpen and not hasEscaped,
 		}, {
 			UIListLayout = React.createElement("UIListLayout", {
 				FillDirection = Enum.FillDirection.Vertical,
@@ -492,6 +585,9 @@ local function HUD()
 					TextSize = 32,
 					Font = Enum.Font.Bodoni,
 					AutoButtonColor = true,
+					[React.Event.Activated] = function()
+						InteractionController.TryInteract()
+					end,
 				}, {
 					UIStroke = React.createElement("UIStroke", {
 						Color = Color3.fromRGB(200, 200, 200),
@@ -521,10 +617,10 @@ local function HUD()
 			Position = UDim2.fromScale(0.5, 0.65),
 			AnchorPoint = Vector2.new(0.5, 0),
 			BackgroundTransparency = 1,
-			Visible = runtimeState.CurrentPrompt ~= nil,
+			Visible = false,
 		}, {
 			Text = React.createElement("TextLabel", {
-				Text = runtimeState.CurrentPrompt and `[E] {string.upper(runtimeState.CurrentPrompt.Text)}` or "",
+				Text = "",
 				Size = UDim2.fromScale(1, 1),
 				BackgroundTransparency = 1,
 				TextColor3 = Color3.fromRGB(255, 255, 255),
@@ -539,6 +635,64 @@ local function HUD()
 			onClose = function()
 				setIsInventoryOpen(false)
 			end,
+		}),
+
+		EscapeOverlay = hasEscaped and React.createElement("Frame", {
+			Size = UDim2.fromScale(1, 1),
+			BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+			BackgroundTransparency = 0.2,
+			ZIndex = 50,
+		}, {
+			Content = React.createElement("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromOffset(520, 180),
+				BackgroundColor3 = Color3.fromRGB(8, 8, 8),
+				BackgroundTransparency = 0.15,
+				BorderSizePixel = 0,
+				ZIndex = 51,
+			}, {
+				UICorner = React.createElement("UICorner", {
+					CornerRadius = UDim.new(0, 10),
+				}),
+				Stroke = React.createElement("UIStroke", {
+					Color = Color3.fromRGB(140, 210, 150),
+					Thickness = 1,
+					Transparency = 0.1,
+				}),
+				Title = React.createElement("TextLabel", {
+					Size = UDim2.new(1, -40, 0, 60),
+					Position = UDim2.fromOffset(20, 24),
+					BackgroundTransparency = 1,
+					Text = "YOU ESCAPED",
+					TextColor3 = Color3.fromRGB(235, 245, 235),
+					TextStrokeTransparency = 0.65,
+					Font = Enum.Font.Bodoni,
+					TextSize = 44,
+					ZIndex = 52,
+				}),
+				Body = React.createElement("TextLabel", {
+					Size = UDim2.new(1, -40, 0, 40),
+					Position = UDim2.fromOffset(20, 92),
+					BackgroundTransparency = 1,
+					Text = "The vertical slice objective chain is complete.",
+					TextColor3 = Color3.fromRGB(210, 210, 210),
+					TextStrokeTransparency = 0.8,
+					Font = Enum.Font.Bodoni,
+					TextSize = 24,
+					ZIndex = 52,
+				}),
+				Hint = React.createElement("TextLabel", {
+					Size = UDim2.new(1, -40, 0, 26),
+					Position = UDim2.fromOffset(20, 136),
+					BackgroundTransparency = 1,
+					Text = "Press P for pause or return to menu manually.",
+					TextColor3 = Color3.fromRGB(150, 150, 150),
+					Font = Enum.Font.Bodoni,
+					TextSize = 18,
+					ZIndex = 52,
+				}),
+			}),
 		}),
 	})
 end

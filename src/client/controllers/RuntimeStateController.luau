@@ -9,6 +9,7 @@ type PlayerRuntimeState = PlayerStateTypes.PlayerRuntimeState
 local RuntimeStateController = {}
 
 local runtimeStateUpdatedRemote: RemoteEvent
+local interactionPromptUpdatedRemote: RemoteEvent
 local currentState: PlayerRuntimeState = PlayerStateTypes.createDefaultState()
 local listeners = {}
 local isStarted = false
@@ -26,8 +27,14 @@ function RuntimeStateController.Start()
 
 	isStarted = true
 	runtimeStateUpdatedRemote = Remotes.GetRemoteEvent(RemoteNames.RuntimeStateUpdated)
+	interactionPromptUpdatedRemote = Remotes.GetRemoteEvent(RemoteNames.InteractionPromptUpdated)
 	runtimeStateUpdatedRemote.OnClientEvent:Connect(function(nextState: PlayerRuntimeState)
 		currentState = nextState
+		notifyListeners()
+	end)
+	interactionPromptUpdatedRemote.OnClientEvent:Connect(function(prompt)
+		currentState = table.clone(currentState)
+		currentState.CurrentPrompt = prompt
 		notifyListeners()
 	end)
 end

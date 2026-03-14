@@ -45,7 +45,9 @@ function ObjectiveService.HandleEvent(player: Player, eventName: string, _payloa
 	end
 
 	if not currentDefinition.NextObjectiveId then
-		return services.PlayerStateService.GetState(player)
+		return services.PlayerStateService.UpdateState(player, {
+			CurrentPrompt = nil,
+		})
 	end
 
 	return ObjectiveService.SetCurrentObjective(player, currentDefinition.NextObjectiveId)

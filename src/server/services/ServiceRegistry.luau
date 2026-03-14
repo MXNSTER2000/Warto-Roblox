@@ -7,6 +7,7 @@ local PlayerStateService = require(script.Parent.PlayerStateService)
 local InventoryService = require(script.Parent.InventoryService)
 local ObjectiveService = require(script.Parent.ObjectiveService)
 local InteractionService = require(script.Parent.InteractionService)
+local ProceduralTestWorldService = require(script.Parent.ProceduralTestWorldService)
 local ThreatService = require(script.Parent.ThreatService)
 
 local ServiceRegistry = {}
@@ -17,6 +18,7 @@ local orderedServices = {
 	{ Name = "InventoryService", Module = InventoryService },
 	{ Name = "ObjectiveService", Module = ObjectiveService },
 	{ Name = "InteractionService", Module = InteractionService },
+	{ Name = "ProceduralTestWorldService", Module = ProceduralTestWorldService },
 	{ Name = "ThreatService", Module = ThreatService },
 }
 

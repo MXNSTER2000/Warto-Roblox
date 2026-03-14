@@ -51,6 +51,15 @@ ProceduralAnimController.Start()
 local RuntimeStateController = require(script.controllers.RuntimeStateController)
 RuntimeStateController.Start()
 
+local InteractionController = require(script.controllers.InteractionController)
+InteractionController.Start()
+
+local InventoryController = require(script.controllers.InventoryController)
+InventoryController.Start()
+
+local ToastController = require(script.controllers.ToastController)
+ToastController.Start()
+
 local root = ReactRoblox.createRoot(handle)
 
 root:render(React.createElement(MainMenu, {

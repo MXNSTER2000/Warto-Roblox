@@ -12,6 +12,7 @@ local RemoteNames = {
 	InventoryUpdated = "InventoryUpdated",
 	SaveSlotsUpdated = "SaveSlotsUpdated",
 	InteractionPromptUpdated = "InteractionPromptUpdated",
+	ToastPushed = "ToastPushed",
 }
 
 return RemoteNames

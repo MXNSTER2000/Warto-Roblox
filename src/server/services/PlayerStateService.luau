@@ -86,6 +86,12 @@ function PlayerStateService.SetFlag(player: Player, flagName: string, value: boo
 	return nextState
 end
 
+function PlayerStateService.SetPrompt(player: Player, prompt)
+	return PlayerStateService.UpdateState(player, {
+		CurrentPrompt = prompt,
+	})
+end
+
 function PlayerStateService.GetFlag(player: Player, flagName: string): boolean?
 	local currentState = playerStates[player]
 	if not currentState then
