@@ -1,66 +1,60 @@
 # Horror Game (Warto)
 
 ## Project Overview
-This is a Roblox horror game project named "Warto" (working title: Horror Game). It is developed using **Luau** and managed with a standard external toolchain involving **Rokit**, **Rojo**, and **Wally**.
+This project is a Roblox horror game developed in **Luau**. It uses a modern external toolchain for Roblox development, managed by **Rokit** and **Wally**, with a **React-based** user interface and organized client-server architecture.
 
-The game features a **React-based UI** architecture on the client and likely a service-based architecture on the server.
-
-## Key Technologies
+### Key Technologies
 - **Language:** [Luau](https://luau-lang.org/)
 - **UI Framework:** [React Lua](https://github.com/jsdotlua/react-lua) (`jsdotlua/react`, `jsdotlua/react-roblox`)
 - **Package Manager:** [Wally](https://wally.run/)
 - **Toolchain Manager:** [Rokit](https://github.com/rojo-rbx/rokit)
 - **Sync Tool:** [Rojo](https://rojo.space/)
 - **Data Management:** [ProfileService](https://madstudioroblox.github.io/ProfileService/)
-- **Async:** `evaera/promise`
+- **Async/Promises:** [evaera/promise](https://eryn.io/roblox-lua-promise/)
+- **Linter:** [Selene](https://kampfkarren.github.io/selene/)
 
-## Architecture
-
-### Directory Structure
-- `src/client`: Client-side code (StarterPlayerScripts).
-  - `init.client.luau`: Entry point. Mounts the React UI root.
-  - `components/`: React UI components (Screens, UI elements).
-  - `controllers/`: Client-side game logic (Camera, Flashlight, Viewmodel).
-- `src/server`: Server-side code (ServerScriptService).
+### Architecture & Directory Structure
+The workspace is synced using Rojo (`default.project.json`) mapping the file system to Roblox DataModel:
+- **`src/client/`**: Client-side code, mapped to `StarterPlayerScripts.Client`.
+  - `init.client.luau`: Entry point that mounts the React UI root and initializes client controllers.
+  - `components/`: React functional components for the UI screens (MainMenu, HUD, Inventory, etc.).
+  - `controllers/`: Client-side game logic systems (Camera, Flashlight, Viewmodel, Movement, Procedural Animation).
+- **`src/server/`**: Server-side code, mapped to `ServerScriptService.Server`.
   - `init.server.luau`: Server entry point.
-  - `services/`: Server-side game logic (Data, Game Loop, etc.).
-- `src/shared`: Replicated code (ReplicatedStorage).
-  - `Assets`, `constants`, `network`, `types`, `utils`.
+  - `services/`: Server-side game logic modules (e.g., Data, Round logic).
+- **`src/shared/`**: Replicated code, mapped to `ReplicatedStorage.Shared`.
+  - Contains shared `Assets`, `constants`, `network`, `types` (e.g., InventoryTypes), and `utils`.
 
-### UI Architecture
-The UI is built entirely in React.
-- **Root:** `src/client/init.client.luau` creates the React root in `PlayerGui` -> `ReactRoot`.
-- **Preloader:** An immediate `AppPreloader` ScreenGui is used to prevent World Flash before React hydrates.
-- **Navigation:** State-based navigation within `MainMenu.luau` (handling `Splash`, `Menu`, `Settings`, `LoadGame`, `Credits`, `HUD`, `PauseMenu`).
-
-## Development Workflow
+## Building and Running
 
 ### Prerequisites
-Ensure you have [Rokit](https://github.com/rojo-rbx/rokit) installed to manage tools.
+Make sure you have [Rokit](https://github.com/rojo-rbx/rokit) installed on your system to manage the required toolchain automatically.
 
-### Setup
-1.  **Install Tools:**
-    ```bash
-    rokit install
-    ```
-2.  **Install Dependencies:**
-    ```bash
-    wally install
-    ```
+### Setup Instructions
+1. **Install Toolchain:**
+   ```bash
+   rokit install
+   ```
+2. **Install Dependencies:**
+   ```bash
+   wally install
+   ```
 
-### Building & Running
-1.  **Build Place File:**
-    ```bash
-    rojo build -o "Horror Game.rbxlx"
-    ```
-2.  **Sync with Studio:**
-    Open `Horror Game.rbxlx` in Roblox Studio, then run:
-    ```bash
-    rojo serve
-    ```
+### Running the Project
+1. **Build the Place File:**
+   Use Rojo to build the initial place file that can be opened in Roblox Studio:
+   ```bash
+   rojo build -o "Horror Game.rbxlx"
+   ```
+2. **Start the Sync Server:**
+   Open the generated `Horror Game.rbxlx` file in Roblox Studio, then start the Rojo server to sync live changes:
+   ```bash
+   rojo serve
+   ```
 
-## Coding Conventions
-- **Components:** Functional React components using Hooks (`useState`, `useEffect`).
-- **Styling:** Inline styles (UDim2, Color3) or shared UI components (`MenuButton`, `MenuStyledText`).
-- **State Management:** Local component state for UI; likely standard Roblox replication for game state.
-- **Services/Controllers:** Singleton pattern likely used for game logic modules.
+## Development Conventions
+- **UI Development:** The user interface is strictly built using **React Lua**. Use functional components with hooks (`useState`, `useEffect`). UI state is managed via React, while game state is managed via Roblox replication and controllers.
+- **Client Controllers:** Use a singleton controller pattern for client-specific game features (e.g., `FlashlightController.Start()`).
+- **Preloader:** To prevent "World Flash" or unstyled content (FOUC) while React mounts, the game utilizes a native Instance-based immediate preloader that is destroyed when the React app loads.
+- **Code Quality:** Ensure code adheres to the standard `selene` "roblox" style guide (as defined in `selene.toml`).
+- **Dependencies:** Never add dependencies directly. Declare them in `wally.toml` and run `wally install`.

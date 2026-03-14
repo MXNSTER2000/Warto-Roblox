@@ -30,8 +30,6 @@ local lastDebugTime = 0
 -- ═══════════════════════════════════════════════════════════════════════════
 
 local SPEED_DEAD_ZONE = 0.3
-local STEP_HZ_MIN = 1
-local STEP_HZ_MAX = 1.2
 local BLEND_SPEED = 5
 local LEAN_SMOOTH = 10
 
@@ -96,6 +94,25 @@ local isAiming = false
 local aimWeight = 0
 local lastMoveDir = Vector3.new(0, 0, 1)
 
+local lastStepPhase = 0
+
+local FOOTSTEP_SOUNDS = {
+	"rbxassetid://139932856876296",
+}
+
+local function playFootstep(rootPart)
+	if #FOOTSTEP_SOUNDS == 0 then
+		return
+	end
+	local sound = Instance.new("Sound")
+	sound.SoundId = FOOTSTEP_SOUNDS[math.random(1, #FOOTSTEP_SOUNDS)]
+	sound.Volume = 0.3
+	sound.TimePosition = 0
+	sound.Parent = rootPart
+	sound.PlayOnRemove = true
+	sound:Destroy()
+end
+
 local function zeroState()
 	phase = 0
 	bodyIntensity = 0
@@ -105,6 +122,7 @@ local function zeroState()
 	isAiming = false
 	aimWeight = 0
 	lastMoveDir = Vector3.new(0, 0, 1)
+	lastStepPhase = 0
 end
 
 -- ═══════════════════════════════════════════════════════════════════════════
@@ -254,8 +272,10 @@ local function updateFrame(dt: number)
 	local moveDir = r.humanoid.MoveDirection
 	local velocity = r.root.AssemblyLinearVelocity
 	local planarSpeed = Vector3.new(velocity.X, 0, velocity.Z).Magnitude
-	local walkSpeed = math.max(1, r.humanoid.WalkSpeed)
-	local speedRatio = math.clamp(planarSpeed / walkSpeed, 0, 1.35)
+
+	-- Gunakan base speed statis agar speedRatio selalu merefleksikan kecepatan absolut (sprint = >1.0, jalan = 1.0)
+	local BASE_SPEED = 8
+	local speedRatio = planarSpeed / BASE_SPEED
 	local moving = moveDir.Magnitude > 0.05 and planarSpeed > SPEED_DEAD_ZONE
 
 	-- Cache moveDir so when player stops pressing WASD, the lean/sway fades out smoothly instead of snapping to 0
@@ -276,7 +296,10 @@ local function updateFrame(dt: number)
 	local rightDot = lastMoveDir:Dot(flatRight)
 
 	-- ─── STEP CYCLE ────────────────────────────────────────────────
-	local stepHz = STEP_HZ_MIN + (STEP_HZ_MAX - STEP_HZ_MIN) * math.clamp(speedRatio, 0, 1)
+	-- Frekuensi langkah dihitung dinamis dari speed (misal: ~1 putaran per detik pada Base Speed 8)
+	-- Ini akan selaras sempurna dengan kecepatan sprint maupun decelerate
+	local stepHz = math.clamp(speedRatio * 1.0, 0.5, 2.0)
+
 	-- ALWAYS advance phase so the animation never freezes mid-stride!
 	-- It will naturally settle into idle because bodyIntensity (bi) fades to 0 smoothly.
 	phase = phase + dt * stepHz * math.pi * 2
@@ -285,9 +308,25 @@ local function updateFrame(dt: number)
 	local sinR = math.sin(phase + math.pi)
 	local cosDouble = math.cos(phase * 2)
 
-	local intensityTarget = if moving then math.clamp(speedRatio, 0.15, 1) else 0
+	-- Intensitas bobbing tubuh juga dipengaruhi seberapa cepat kita berlari
+	local intensityTarget = if moving then math.clamp(speedRatio, 0.15, 1.3) else 0
 	bodyIntensity = expSmooth(bodyIntensity, intensityTarget, BLEND_SPEED, dt)
 	local bi = bodyIntensity
+
+	-- Footstep Check
+	local currentStepPhase = math.floor(phase / math.pi)
+	if currentStepPhase > lastStepPhase then
+		lastStepPhase = currentStepPhase
+		if moving and bi > 0.1 then
+			playFootstep(r.root)
+		end
+	end
+
+	-- Mute default running sound to prevent overlapping with synced footsteps
+	local defaultRunSound = r.root:FindFirstChild("Running")
+	if defaultRunSound and defaultRunSound:IsA("Sound") and defaultRunSound.SoundId ~= "" then
+		defaultRunSound.SoundId = ""
+	end
 
 	local dirRight = math.abs(rightDot)
 	local isBackward = forwardDot < -0.2
