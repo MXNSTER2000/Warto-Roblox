@@ -12,6 +12,7 @@ local SplashScreen = require(script.Parent.SplashScreen)
 local HUD = require(script.Parent.HUD)
 local PauseMenu = require(script.Parent.PauseMenu)
 local InventoryScreen = require(script.Parent.Parent.ui.Inventory.InventoryScreen)
+local SaveSlotsController = require(script.Parent.Parent.Parent.controllers.SaveSlotsController)
 local MenuButton = require(script.Parent.Parent.ui.MenuButton)
 local MenuStyledText = require(script.Parent.Parent.ui.MenuStyledText)
 
@@ -40,8 +41,8 @@ local function MainMenu(props)
 		end
 
 		local connection = UserInputService.InputBegan:Connect(function(input, gameProcessed)
-			-- Allow B and Tab even if game processed (to override core controls like Zoom/PlayerList)
-			if gameProcessed and input.KeyCode ~= Enum.KeyCode.B and input.KeyCode ~= Enum.KeyCode.Tab then
+			-- Allow B even if game processed so the inventory toggle stays deterministic.
+			if gameProcessed and input.KeyCode ~= Enum.KeyCode.B then
 				return
 			end
 
@@ -54,7 +55,7 @@ local function MainMenu(props)
 					end
 					return prev
 				end)
-			elseif input.KeyCode == Enum.KeyCode.Tab or input.KeyCode == Enum.KeyCode.B then
+			elseif input.KeyCode == Enum.KeyCode.B then
 				setInGamePage(function(prev)
 					if prev == "None" then
 						return "Inventory"
@@ -80,6 +81,14 @@ local function MainMenu(props)
 			connection:Disconnect()
 		end
 	end, {})
+
+	React.useEffect(function()
+		return SaveSlotsController.SubscribeOpenManager(function()
+			if isPlaying then
+				setInGamePage("SaveManagement")
+			end
+		end)
+	end, { isPlaying })
 
 	-- Handle Mouse Behavior based on UI state
 	React.useEffect(function()
@@ -128,6 +137,9 @@ local function MainMenu(props)
 				onSettings = function()
 					setInGamePage("Settings")
 				end,
+				onManageSaves = function()
+					setInGamePage("SaveManagement")
+				end,
 				onEpisodeSelect = function()
 					setIsPlaying(false)
 					setInGamePage("None")
@@ -143,6 +155,16 @@ local function MainMenu(props)
 
 			InventoryScreen = (inGamePage == "Inventory") and React.createElement(InventoryScreen, {
 				onClose = function()
+					setInGamePage("None")
+				end,
+			}),
+
+			SaveManagement = (inGamePage == "SaveManagement") and React.createElement(LoadGame, {
+				mode = "MANAGE",
+				onClose = function()
+					setInGamePage("None")
+				end,
+				onLoadComplete = function()
 					setInGamePage("None")
 				end,
 			}),
@@ -272,9 +294,17 @@ local function MainMenu(props)
 					end,
 				}),
 
+				ManageSaves = React.createElement(MenuButton, {
+					Text = "MANAGE SAVES",
+					LayoutOrder = 3,
+					OnClick = function()
+						setCurrentPage("ManageSaves")
+					end,
+				}),
+
 				EpisodeSelect = React.createElement(MenuButton, {
 					Text = "EPISODE",
-					LayoutOrder = 3,
+					LayoutOrder = 4,
 					OnClick = function()
 						setCurrentPage("EpisodeSelect")
 					end,
@@ -282,7 +312,7 @@ local function MainMenu(props)
 
 				Settings = React.createElement(MenuButton, {
 					Text = "SETTINGS",
-					LayoutOrder = 4,
+					LayoutOrder = 5,
 					OnClick = function()
 						setCurrentPage("Settings")
 					end,
@@ -290,7 +320,7 @@ local function MainMenu(props)
 
 				Credits = React.createElement(MenuButton, {
 					Text = "CREDITS",
-					LayoutOrder = 5,
+					LayoutOrder = 6,
 					OnClick = function()
 						setCurrentPage("Credits")
 					end,
@@ -325,6 +355,18 @@ local function MainMenu(props)
 		}),
 
 		LoadGame = (currentPage == "LoadGame") and React.createElement(LoadGame, {
+			mode = "LOAD",
+			onClose = function()
+				setCurrentPage("Menu")
+			end,
+			onLoadComplete = function()
+				setCurrentPage("Menu")
+				setIsPlaying(true)
+			end,
+		}),
+
+		ManageSaves = (currentPage == "ManageSaves") and React.createElement(LoadGame, {
+			mode = "MANAGE",
 			onClose = function()
 				setCurrentPage("Menu")
 			end,

@@ -10,6 +10,7 @@ local services
 local requestInteractRemote: RemoteEvent
 local promptUpdatedRemote: RemoteEvent
 local toastRemote: RemoteEvent
+local openSaveManagerRemote: RemoteEvent
 
 local function pushToast(player: Player, message: string, variant: string?)
 	toastRemote:FireClient(player, {
@@ -93,6 +94,11 @@ local function applyInteractionEffects(player: Player, target: Instance)
 		pushToast(player, "You escaped", "success")
 	end
 
+	if target:GetAttribute("InteractionType") == "SavePoint" then
+		openSaveManagerRemote:FireClient(player)
+		pushToast(player, "Save manager opened", "info")
+	end
+
 	if clearPrompt == true then
 		firePrompt(player, nil)
 	end
@@ -146,6 +152,7 @@ function InteractionService.Init(context)
 	requestInteractRemote = Remotes.GetRemoteEvent(RemoteNames.RequestInteract)
 	promptUpdatedRemote = Remotes.GetRemoteEvent(RemoteNames.InteractionPromptUpdated)
 	toastRemote = Remotes.GetRemoteEvent(RemoteNames.ToastPushed)
+	openSaveManagerRemote = Remotes.GetRemoteEvent(RemoteNames.OpenSaveManager)
 
 	requestInteractRemote.OnServerEvent:Connect(function(player: Player, target: Instance)
 		if typeof(target) ~= "Instance" then

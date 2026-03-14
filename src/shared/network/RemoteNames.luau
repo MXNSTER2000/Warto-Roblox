@@ -9,11 +9,13 @@ local RemoteNames = {
 	RequestReloadWeapon = "RequestReloadWeapon",
 	RequestLoadSlot = "RequestLoadSlot",
 	RequestSaveSlot = "RequestSaveSlot",
+	RequestSaveSlots = "RequestSaveSlots",
 
 	RuntimeStateUpdated = "RuntimeStateUpdated",
 	InventoryUpdated = "InventoryUpdated",
 	WeaponHitConfirmed = "WeaponHitConfirmed",
 	SaveSlotsUpdated = "SaveSlotsUpdated",
+	OpenSaveManager = "OpenSaveManager",
 	InteractionPromptUpdated = "InteractionPromptUpdated",
 	ToastPushed = "ToastPushed",
 }

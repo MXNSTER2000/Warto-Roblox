@@ -9,7 +9,9 @@ local SaveService = {}
 local services
 local requestLoadSlotRemote: RemoteFunction
 local requestSaveSlotRemote: RemoteFunction
+local requestSaveSlotsRemote: RemoteFunction
 local saveSlotsUpdatedRemote: RemoteEvent
+local toastRemote: RemoteEvent
 local playerSlotData: { [number]: { [string]: any } } = {}
 
 local function buildSlotSummary(slotId: string, payload)
@@ -43,7 +45,9 @@ function SaveService.Init(context)
 	services = context
 	requestLoadSlotRemote = Remotes.GetRemoteFunction(RemoteNames.RequestLoadSlot)
 	requestSaveSlotRemote = Remotes.GetRemoteFunction(RemoteNames.RequestSaveSlot)
+	requestSaveSlotsRemote = Remotes.GetRemoteFunction(RemoteNames.RequestSaveSlots)
 	saveSlotsUpdatedRemote = Remotes.GetRemoteEvent(RemoteNames.SaveSlotsUpdated)
+	toastRemote = Remotes.GetRemoteEvent(RemoteNames.ToastPushed)
 
 	Players.PlayerAdded:Connect(function(player: Player)
 		pushSlotSummaries(player)
@@ -63,6 +67,10 @@ function SaveService.Init(context)
 
 	requestLoadSlotRemote.OnServerInvoke = function(player: Player, slotId: string?)
 		return SaveService.LoadSlot(player, slotId or "slot_1")
+	end
+
+	requestSaveSlotsRemote.OnServerInvoke = function(player: Player)
+		return pushSlotSummaries(player)
 	end
 end
 
@@ -84,6 +92,12 @@ function SaveService.SaveSlot(player: Player, slotId: string)
 	}
 
 	pushSlotSummaries(player)
+	if toastRemote then
+		toastRemote:FireClient(player, {
+			Message = "Progress saved",
+			Variant = "success",
+		})
+	end
 	return true
 end
 
@@ -110,6 +124,12 @@ function SaveService.LoadSlot(player: Player, slotId: string)
 	end
 
 	pushSlotSummaries(player)
+	if toastRemote then
+		toastRemote:FireClient(player, {
+			Message = "Progress loaded",
+			Variant = "success",
+		})
+	end
 	return true
 end
 

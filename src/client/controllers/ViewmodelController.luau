@@ -18,6 +18,8 @@ local isAiming = false
 local aimWeight = 0 -- 0 = Hip, 1 = Aim
 local weaponKick = 0
 local reloadDip = 0
+local firePose = 0
+local supportPose = 0
 
 -- Configuration
 local ASSETS_FOLDER = ReplicatedStorage:FindFirstChild("Assets") or ReplicatedStorage
@@ -130,6 +132,8 @@ end
 
 function ViewmodelController.PlayWeaponKick()
 	weaponKick = math.min(weaponKick + 1, 1)
+	firePose = math.min(firePose + 1, 1)
+	supportPose = math.min(supportPose + 0.7, 1)
 end
 
 function ViewmodelController.PlayReloadDip()
@@ -238,17 +242,23 @@ function ViewmodelController.Start()
 		local bobX = math.cos(time * (isMoving and BOB_SPEED / 2 or 0.5)) * (isMoving and currentBobIntensity or 0)
 		weaponKick = weaponKick + (0 - weaponKick) * math.min(dt * 18, 1)
 		reloadDip = reloadDip + (0 - reloadDip) * math.min(dt * 6, 1)
+		firePose = firePose + (0 - firePose) * math.min(dt * 24, 1)
+		supportPose = supportPose + (0 - supportPose) * math.min(dt * 14, 1)
 		local bobCFrame = CFrame.new(bobX, bobY - (reloadDip * 0.12), -weaponKick * 0.18)
+		local rightFireCFrame = CFrame.new(0.06 * firePose, 0, -0.26 * firePose)
+			* CFrame.Angles(math.rad(-18 * firePose), math.rad(8 * firePose), math.rad(10 * firePose))
+		local leftSupportCFrame = CFrame.new(-0.03 * supportPose, -0.04 * supportPose, -0.1 * supportPose)
+			* CFrame.Angles(math.rad(-8 * supportPose), math.rad(-6 * supportPose), math.rad(-12 * supportPose))
 
 		-- Interpolate Offsets
 		local currentLeft = OFFSET_HIP_LEFT:Lerp(OFFSET_AIM_LEFT, aimWeight)
 		local currentRight = OFFSET_HIP_RIGHT:Lerp(OFFSET_AIM_RIGHT, aimWeight)
 
 		if leftArm then
-			leftArm.CFrame = camera.CFrame * currentLeft * bobCFrame
+			leftArm.CFrame = camera.CFrame * currentLeft * bobCFrame * leftSupportCFrame
 		end
 		if rightArm then
-			rightArm.CFrame = camera.CFrame * currentRight * bobCFrame
+			rightArm.CFrame = camera.CFrame * currentRight * bobCFrame * rightFireCFrame
 		end
 	end)
 end

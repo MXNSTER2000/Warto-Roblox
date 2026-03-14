@@ -53,10 +53,12 @@ function Remotes.EnsureRuntime()
 	Remotes.GetRemoteEvent(RemoteNames.InventoryUpdated)
 	Remotes.GetRemoteEvent(RemoteNames.WeaponHitConfirmed)
 	Remotes.GetRemoteEvent(RemoteNames.SaveSlotsUpdated)
+	Remotes.GetRemoteEvent(RemoteNames.OpenSaveManager)
 	Remotes.GetRemoteEvent(RemoteNames.InteractionPromptUpdated)
 	Remotes.GetRemoteEvent(RemoteNames.ToastPushed)
 	Remotes.GetRemoteFunction(RemoteNames.RequestLoadSlot)
 	Remotes.GetRemoteFunction(RemoteNames.RequestSaveSlot)
+	Remotes.GetRemoteFunction(RemoteNames.RequestSaveSlots)
 end
 
 return Remotes

@@ -24,6 +24,13 @@ local function InventoryScreen(_props: Props)
 
 	local selectedItem, setSelectedItem = React.useState(nil :: InventoryTypes.InventoryItem?)
 	local activeTab, setActiveTab = React.useState("INVENTORY") -- "INVENTORY" | "MAP" | "FILES"
+	local documentItems = {}
+
+	for _, item in ipairs(items) do
+		if item.Category == "document" then
+			table.insert(documentItems, item)
+		end
+	end
 
 	React.useEffect(function()
 		return RuntimeStateController.Subscribe(function(nextState)
@@ -127,7 +134,7 @@ local function InventoryScreen(_props: Props)
 			ZIndex = 0,
 		}),
 
-		-- Objective Placeholder (Top Left)
+		-- Objective (Top Left)
 		ObjectiveContainer = React.createElement("Frame", {
 			Size = UDim2.fromOffset(300, 40),
 			Position = UDim2.fromOffset(40, 40),
@@ -462,9 +469,9 @@ local function InventoryScreen(_props: Props)
 									BackgroundTransparency = 1,
 									ZIndex = 3,
 								}),
-								-- Placeholder center text
+								-- Honest empty state until map data exists
 								Placeholder = React.createElement("TextLabel", {
-									Text = "[ MAP DATA UNAVAILABLE ]",
+									Text = "NO MAP COLLECTED",
 									TextColor3 = Color3.fromRGB(80, 80, 80),
 									TextSize = 18,
 									Font = Enum.Font.Bodoni,
@@ -526,91 +533,42 @@ local function InventoryScreen(_props: Props)
 								SortOrder = Enum.SortOrder.LayoutOrder,
 							}),
 
-							-- File entries (placeholder)
-							File1 = React.createElement("TextButton", {
-								Text = "  Mia's Letter",
-								TextColor3 = Color3.fromRGB(200, 200, 200),
-								TextSize = 16,
-								Font = Enum.Font.Bodoni,
-								TextXAlignment = Enum.TextXAlignment.Left,
-								Size = UDim2.new(1, 0, 0, 40),
-								BackgroundColor3 = Color3.fromRGB(40, 42, 38),
-								BackgroundTransparency = 0.5,
-								BorderSizePixel = 0,
-								LayoutOrder = 1,
-								AutoButtonColor = false,
-								ZIndex = 2,
-							}, {
-								Border = React.createElement("UIStroke", {
-									Color = Color3.fromRGB(80, 80, 80),
-									Thickness = 1,
-									Transparency = 0.6,
-								}),
-								Tag = React.createElement("TextLabel", {
-									Text = "NEW",
-									TextColor3 = Color3.fromRGB(180, 20, 20),
-									TextSize = 11,
-									Font = Enum.Font.GothamBold,
-									Size = UDim2.fromOffset(35, 20),
-									Position = UDim2.new(1, -45, 0.5, 0),
-									AnchorPoint = Vector2.new(0, 0.5),
-									BackgroundTransparency = 1,
-									ZIndex = 3,
-								}),
-							}),
-
-							File2 = React.createElement("TextButton", {
-								Text = "  Newspaper Clipping",
-								TextColor3 = Color3.fromRGB(160, 160, 160),
-								TextSize = 16,
-								Font = Enum.Font.Bodoni,
-								TextXAlignment = Enum.TextXAlignment.Left,
-								Size = UDim2.new(1, 0, 0, 40),
-								BackgroundColor3 = Color3.fromRGB(40, 42, 38),
-								BackgroundTransparency = 0.7,
-								BorderSizePixel = 0,
-								LayoutOrder = 2,
-								AutoButtonColor = false,
-								ZIndex = 2,
-							}, {
-								Border = React.createElement("UIStroke", {
-									Color = Color3.fromRGB(80, 80, 80),
-									Thickness = 1,
-									Transparency = 0.6,
-								}),
-							}),
-
-							File3 = React.createElement("TextButton", {
-								Text = "  Doctor's Note",
-								TextColor3 = Color3.fromRGB(160, 160, 160),
-								TextSize = 16,
-								Font = Enum.Font.Bodoni,
-								TextXAlignment = Enum.TextXAlignment.Left,
-								Size = UDim2.new(1, 0, 0, 40),
-								BackgroundColor3 = Color3.fromRGB(40, 42, 38),
-								BackgroundTransparency = 0.7,
-								BorderSizePixel = 0,
-								LayoutOrder = 3,
-								AutoButtonColor = false,
-								ZIndex = 2,
-							}, {
-								Border = React.createElement("UIStroke", {
-									Color = Color3.fromRGB(80, 80, 80),
-									Thickness = 1,
-									Transparency = 0.6,
-								}),
-							}),
-
 							NoFilesHint = React.createElement("TextLabel", {
-								Text = "Collect documents to learn more about the story.",
+								Text = #documentItems == 0 and "No files collected yet." or "",
 								TextColor3 = Color3.fromRGB(80, 80, 80),
 								TextSize = 14,
 								Font = Enum.Font.Bodoni,
 								Size = UDim2.new(1, 0, 0, 40),
 								BackgroundTransparency = 1,
-								LayoutOrder = 100,
+								LayoutOrder = 1000,
 								ZIndex = 2,
 							}),
+							Documents = React.createElement(React.Fragment, nil, (function()
+								local entries = {}
+								for index, item in ipairs(documentItems) do
+									entries[`File_{item.Id}`] = React.createElement("TextButton", {
+										Text = `  {item.Name}`,
+										TextColor3 = Color3.fromRGB(200, 200, 200),
+										TextSize = 16,
+										Font = Enum.Font.Bodoni,
+										TextXAlignment = Enum.TextXAlignment.Left,
+										Size = UDim2.new(1, 0, 0, 40),
+										BackgroundColor3 = Color3.fromRGB(40, 42, 38),
+										BackgroundTransparency = 0.55,
+										BorderSizePixel = 0,
+										LayoutOrder = index,
+										AutoButtonColor = false,
+										ZIndex = 2,
+									}, {
+										Border = React.createElement("UIStroke", {
+											Color = Color3.fromRGB(80, 80, 80),
+											Thickness = 1,
+											Transparency = 0.6,
+										}),
+									})
+								end
+								return entries
+							end)()),
 						})
 					or nil,
 			}),
@@ -661,7 +619,7 @@ local function InventoryScreen(_props: Props)
 			}),
 
 			ControlClose = React.createElement("TextLabel", {
-				Text = "[TAB] CLOSE",
+				Text = "[B] CLOSE",
 				TextColor3 = Color3.fromRGB(200, 200, 200),
 				TextSize = 13,
 				Font = Enum.Font.Bodoni,

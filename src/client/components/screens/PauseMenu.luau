@@ -74,9 +74,15 @@ local function PauseMenu(props)
 					OnClick = props.onSettings,
 				}),
 
+				ManageSaves = React.createElement(MenuButton, {
+					Text = "SAVE MANAGEMENT",
+					LayoutOrder = 3,
+					OnClick = props.onManageSaves,
+				}),
+
 				Quit = React.createElement(MenuButton, {
 					Text = "EXIT TO MENU",
-					LayoutOrder = 3,
+					LayoutOrder = 4,
 					OnClick = function()
 						if props.onQuit then
 							props.onQuit()

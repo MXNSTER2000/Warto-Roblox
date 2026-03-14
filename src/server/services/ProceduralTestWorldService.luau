@@ -79,6 +79,16 @@ function ProceduralTestWorldService.Init(context)
 	floor.Parent = folder
 
 	createInteractable(folder, {
+		Name = "SavePoint",
+		InteractionId = "SAVE_POINT_MAIN",
+		InteractionType = "SavePoint",
+		PromptText = "Use typewriter",
+		Size = Vector3.new(3, 3, 2),
+		Position = Vector3.new(-20, 2.5, -6),
+		Color = Color3.fromRGB(96, 102, 118),
+	})
+
+	createInteractable(folder, {
 		Name = "AmmoPickupNorth",
 		InteractionId = "PICKUP_HANDGUN_AMMO_NORTH",
 		InteractionType = "Pickup",

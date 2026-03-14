@@ -57,6 +57,9 @@ InteractionController.Start()
 local InventoryController = require(script.controllers.InventoryController)
 InventoryController.Start()
 
+local SaveSlotsController = require(script.controllers.SaveSlotsController)
+SaveSlotsController.Start()
+
 local ToastController = require(script.controllers.ToastController)
 ToastController.Start()
 

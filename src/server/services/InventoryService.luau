@@ -21,7 +21,7 @@ local ITEM_LIBRARY = {
 		Description = "A reliable flashlight for dark areas.",
 		Image = "",
 		Category = "equipment",
-		Size = { Width = 2, Height = 1 },
+		Size = { Width = 2, Height = 2 },
 		IsKeyItem = true,
 	},
 	[ItemIds.RUSTY_KEY] = {
@@ -30,7 +30,7 @@ local ITEM_LIBRARY = {
 		Description = "An old key that probably opens a storage door.",
 		Image = "",
 		Category = "key",
-		Size = { Width = 1, Height = 1 },
+		Size = { Width = 2, Height = 2 },
 		IsKeyItem = true,
 	},
 	[ItemIds.FUSE] = {
@@ -39,7 +39,7 @@ local ITEM_LIBRARY = {
 		Description = "A replacement fuse for the generator.",
 		Image = "",
 		Category = "key",
-		Size = { Width = 1, Height = 2 },
+		Size = { Width = 2, Height = 2 },
 		IsKeyItem = true,
 	},
 	[ItemIds.HERB] = {
@@ -48,7 +48,7 @@ local ITEM_LIBRARY = {
 		Description = "Restores a small amount of health.",
 		Image = "",
 		Category = "consumable",
-		Size = { Width = 1, Height = 1 },
+		Size = { Width = 2, Height = 2 },
 	},
 	[ItemIds.NOTE_01] = {
 		Id = ItemIds.NOTE_01,
@@ -56,7 +56,7 @@ local ITEM_LIBRARY = {
 		Description = "A note left near the generator room.",
 		Image = "",
 		Category = "document",
-		Size = { Width = 1, Height = 1 },
+		Size = { Width = 2, Height = 2 },
 		IsKeyItem = true,
 	},
 	[ItemIds.HANDGUN] = {
@@ -74,7 +74,7 @@ local ITEM_LIBRARY = {
 		Description = "Reserve rounds for the handgun.",
 		Image = "",
 		Category = "ammo",
-		Size = { Width = 1, Height = 1 },
+		Size = { Width = 2, Height = 2 },
 	},
 }
 
