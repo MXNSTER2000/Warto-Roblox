@@ -6,6 +6,7 @@ local ContextActionService = game:GetService("ContextActionService")
 local Packages = ReplicatedStorage.Packages
 
 local CameraModeController = require(script.Parent.CameraModeController)
+local WeaponAnimationConfig = require(ReplicatedStorage.Shared.utils.WeaponAnimationConfig)
 local Trove = require(Packages.trove)
 local Ripple = require(Packages.ripple)
 
@@ -17,6 +18,8 @@ local viewmodel = nil
 local animator = nil
 local loadedAnimations = {}
 local currentAnim = nil
+local currentAuthoredAction = nil
+local lastAuthoredActionAt = 0
 local isAiming = false
 local aimWeight = 0 -- 0 = Hip, 1 = Aim
 local weaponKick = 0
@@ -64,6 +67,10 @@ local function setupRiggedViewmodel(character)
 	if viewmodel then
 		viewmodel:Destroy()
 	end
+	table.clear(loadedAnimations)
+	currentAnim = nil
+	currentAuthoredAction = nil
+	lastAuthoredActionAt = 0
 
 	if not VIEWMODEL_TEMPLATE then
 		warn("Viewmodel asset not found in ReplicatedStorage.Assets! Using fallback.")
@@ -106,6 +113,10 @@ local function setupProceduralViewmodel(_character)
 	if viewmodel then
 		viewmodel:Destroy()
 	end
+	table.clear(loadedAnimations)
+	currentAnim = nil
+	currentAuthoredAction = nil
+	lastAuthoredActionAt = 0
 
 	viewmodel = Instance.new("Model")
 	viewmodel.Name = "Viewmodel"
@@ -150,6 +161,46 @@ function ViewmodelController.PlayReloadDip()
 		tension = 140,
 		friction = 18,
 	})
+end
+
+function ViewmodelController.PlayWeaponAction(weaponId: string?, actionName: string)
+	local availableTracks = {}
+	for trackName in pairs(loadedAnimations) do
+		availableTracks[trackName] = true
+	end
+
+	local resolvedAction = WeaponAnimationConfig.resolveAction(weaponId, actionName, availableTracks)
+	if not resolvedAction.TrackName then
+		return {
+			PlayedAuthored = false,
+			UsedProceduralFallback = true,
+		}
+	end
+
+	local track = loadedAnimations[resolvedAction.TrackName]
+	if not track then
+		return {
+			PlayedAuthored = false,
+			UsedProceduralFallback = true,
+		}
+	end
+
+	local now = os.clock()
+	if actionName == "Fire" and currentAuthoredAction == actionName and now - lastAuthoredActionAt < 0.08 then
+		return {
+			PlayedAuthored = true,
+			UsedProceduralFallback = false,
+		}
+	end
+
+	track:Play(0.05, 1, 1)
+	currentAuthoredAction = actionName
+	lastAuthoredActionAt = now
+
+	return {
+		PlayedAuthored = true,
+		UsedProceduralFallback = false,
+	}
 end
 
 function ViewmodelController.GetMuzzleTransform()

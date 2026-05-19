@@ -24,6 +24,11 @@ local function canPlayLocalFireFeedback(): boolean
 	return state.EquippedWeaponId ~= nil and state.IsReloading ~= true and state.AmmoInMagazine > 0
 end
 
+local function getEquippedWeaponId(): string?
+	local state = RuntimeStateController.GetState()
+	return state.EquippedWeaponId
+end
+
 function WeaponController.Start()
 	if isStarted then
 		return
@@ -63,13 +68,18 @@ function WeaponController.Fire()
 	local currentCamera = Workspace.CurrentCamera
 	local origin = currentCamera and currentCamera.CFrame.Position or Vector3.zero
 	local lookVector = currentCamera and currentCamera.CFrame.LookVector or Vector3.new(0, 0, -1)
+	local weaponId = getEquippedWeaponId()
 	requestFireWeaponRemote:FireServer(origin, lookVector)
 
 	if canPlayLocalFireFeedback() then
-		WeaponSignals.FireRequested:Fire({
+		local event = {
+			WeaponId = weaponId,
+			ActionName = "Fire",
 			Origin = origin,
 			Direction = lookVector,
-		})
+		}
+		WeaponSignals.FireRequested:Fire(event)
+		WeaponSignals.WeaponActionRequested:Fire(event)
 	end
 end
 
@@ -79,7 +89,12 @@ function WeaponController.Reload()
 	end
 
 	requestReloadWeaponRemote:FireServer()
-	WeaponSignals.ReloadRequested:Fire()
+	local event = {
+		WeaponId = getEquippedWeaponId(),
+		ActionName = "Reload",
+	}
+	WeaponSignals.ReloadRequested:Fire(event)
+	WeaponSignals.WeaponActionRequested:Fire(event)
 end
 
 return WeaponController

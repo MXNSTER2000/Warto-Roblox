@@ -40,6 +40,13 @@ function ObjectiveService.HandleEvent(player: Player, eventName: string, _payloa
 		return nil
 	end
 
+	if eventName == "ThreatKill" then
+		return services.PlayerStateService.UpdateState(player, {
+			CurrentPrompt = nil,
+			DeathReason = "ThreatKill",
+		})
+	end
+
 	if currentDefinition.CompletionEvent ~= eventName then
 		return nil
 	end

@@ -58,6 +58,10 @@ function SaveSlotsController.GetSlots()
 	return currentSlots
 end
 
+function SaveSlotsController.OpenManager()
+	UISignals.OpenSaveManager:Fire()
+end
+
 function SaveSlotsController.LoadSlot(slotId: string)
 	local ok, result = pcall(function()
 		return requestLoadSlotRemote:InvokeServer(slotId)

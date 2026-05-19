@@ -1,85 +1,290 @@
-### # Implementation Plan: Dialogue System
+# Dialogue System Implementation Plan
 
-### ## Approach
-- **Why this solution**: This solution leverages the existing React Lua framework for rendering UI efficiently and hooks directly into the current `InteractionService` and `InteractionController`. By keeping dialogue state server-authoritative and rendering purely on the client via `DialogueController` and React, we ensure that dialogue choices are secure and can reliably trigger server-side events (like giving items or updating objectives).
-- **Recommended Packages**: 
-  - **`littensy/ripple@0.8.1`**: Highly recommended for the typewriter text effect and smooth transitions for the dialogue UI components (choices fading in, dialogue box sliding).
-  - **Custom Data Structure**: For the dialogue logic itself (the trees/nodes), it is best to use pure Luau tables defined in a ModuleScript (e.g., `src/shared/DialogueTrees.luau`). Most Wally "dialogue" packages include built-in Roact or Vanilla UI which will conflict with your React Lua setup.
-- **Alternatives considered**: 
-  - *Full Client-Side Dialogue*: Easier to implement but lacks security, making it harder to synchronize rewards or global objective updates reliably. 
-  - *c-p-p-r/dialogue package*: A logic-only Wally package for node traversal, but building a custom Luau table runner is often lighter and easier to integrate with server-authoritative checks.
+> **For agentic workers:** REQUIRED: Use superpowers:subagent-driven-development (if subagents available) or superpowers:executing-plans to implement this plan. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-### ## Steps
+**Goal:** Implement a server-authoritative dialogue system with a React-based typewriter UI and choice interaction.
 
-1. **Install Dependencies** (5 min)
-   - Add `ripple = "littensy/ripple@0.8.1"` to `wally.toml` under `[dependencies]`.
-   - Run `wally install`.
+**Architecture:** A centralized `DialogueService` manages state and choice validation. `DialogueController` listens for state changes to trigger a `DialogueScreen` React component using `ripple` for smooth typewriter and entry effects.
 
-2. **Core Implementation (Data & Network)** (15 min)
-   - Files to create: `src/shared/types/DialogueTypes.luau`, `src/shared/data/DialogueTrees.luau`
-   - Files to modify: `src/shared/network/RemoteNames.luau`, `src/shared/network/Remotes.luau`
-   ```luau
-   -- src/shared/network/RemoteNames.luau (snippet)
-   return {
-       -- Existing remotes...
-       DialogueStarted = "DialogueStarted",
-       DialogueEnded = "DialogueEnded",
-       DialogueChoiceMade = "DialogueChoiceMade",
-   }
-   ```
+**Tech Stack:** React Lua, ripple (animation), Luau, Wally (trove, signal).
 
-3. **Server Implementation (Logic)** (30 min)
-   - Files to create: `src/server/services/DialogueService.luau`
-   - Files to modify: `src/server/services/InteractionService.luau`
-   - Hook into interactions to trigger dialogue sequences based on target attributes.
-   ```luau
-   -- src/server/services/DialogueService.luau (snippet)
-   local DialogueService = {}
-   function DialogueService.StartDialogue(player, dialogueTreeId)
-       -- Logic to fetch tree and send initial node to client
-   end
-   return DialogueService
-   ```
+---
 
-4. **Client Implementation (UI & Controllers)** (45 min)
-   - Files to create: `src/client/controllers/DialogueController.luau`, `src/client/components/screens/DialogueScreen.luau`
-   - Files to modify: `src/client/components/screens/HUD.luau`, `src/client/init.client.luau`
-   - `DialogueScreen` will handle a typewriter effect (using `ripple`) and render choices when applicable.
-   ```luau
-   -- src/client/components/screens/DialogueScreen.luau (snippet)
-   local React = require(Packages.react)
-   local Ripple = require(Packages.ripple)
-   
-   local function DialogueScreen(props)
-       -- Render dialogue text (with Ripple for typewriter animation) and ChoiceRow components
-       return React.createElement("Frame", { ... }, ...)
-   end
-   return DialogueScreen
-   ```
+## Chunk 1: Type Definitions and Data Structure
 
-5. **Testing & Integration** (20 min)
-   - Test files to create: `src/shared/tests/DialogueService.spec.luau`
-   - Coverage requirements: Test dialogue node progression, choice selection validation, and interaction triggering.
+### Task 1: Define Dialogue Types
+**Files:**
+- Create: `src/shared/types/DialogueTypes.luau`
 
-### ## Timeline
-| Phase | Duration |
-|-------|----------|
-| Dependencies | 5 min |
-| Core Implementation | 15 min |
-| Server Logic | 30 min |
-| Client UI & Controllers | 45 min |
-| Testing & Integration | 20 min |
-| **Total** | **1 hour 55 min** |
+- [ ] **Step 1: Write the type definitions**
+```luau
+export type DialogueChoice = {
+	Text: string,
+	NextNodeId: string?,
+	RequiredFlag: string?,
+	InteractionEvent: string?, -- Triggered on server when chosen
+}
 
-### ## Rollback Plan
-1. Revert `wally.toml` and run `wally install`.
-2. Revert changes to `InteractionService.luau` and `HUD.luau` to disconnect the dialogue system.
-3. Remove the added remotes from `RemoteNames.luau` and `Remotes.luau`.
-4. Delete the newly created Dialogue files (`DialogueTrees`, `DialogueService`, `DialogueController`, `DialogueScreen`, `DialogueTypes`).
-5. Re-run `rojo build` to ensure the project compiles without the dialogue system.
+export type DialogueNode = {
+	Id: string,
+	Text: string,
+	Choices: { DialogueChoice }?,
+}
 
-### ## Security Checklist
-- [x] Input validation (Server validates if the selected dialogue choice is valid for the current node)
-- [x] Auth checks (Server verifies player identity when processing `DialogueChoiceMade`)
-- [x] Rate limiting (Prevent rapid-fire choice submissions from the client)
-- [x] Error handling (Fallback UI or end dialogue gracefully if a dialogue tree is missing)
+export type DialogueTree = {
+	Id: string,
+	Nodes: { [string]: DialogueNode },
+	StartNodeId: string,
+}
+
+return nil
+```
+- [ ] **Step 2: Commit**
+```bash
+git add src/shared/types/DialogueTypes.luau
+git commit -m "feat(dialogue): add dialogue type definitions"
+```
+
+### Task 2: Create a Mock Dialogue Tree
+**Files:**
+- Create: `src/shared/data/DialogueTrees.luau`
+
+- [ ] **Step 1: Implement basic tree data**
+```luau
+local DialogueTypes = require(script.Parent.Parent.types.DialogueTypes)
+
+local DialogueTrees: { [string]: DialogueTypes.DialogueTree } = {
+	TestTree = {
+		Id = "TestTree",
+		StartNodeId = "Intro",
+		Nodes = {
+			Intro = {
+				Id = "Intro",
+				Text = "Welcome to the horror. Are you ready?",
+				Choices = {
+					{ Text = "Yes", NextNodeId = "Ready" },
+					{ Text = "No", NextNodeId = "Scared" },
+				},
+			},
+			Ready = {
+				Id = "Ready",
+				Text = "Good. Proceed with caution.",
+			},
+			Scared = {
+				Id = "Scared",
+				Text = "Fear is your only companion here.",
+			},
+		},
+	},
+}
+
+return DialogueTrees
+```
+- [ ] **Step 2: Commit**
+```bash
+git add src/shared/data/DialogueTrees.luau
+git commit -m "feat(dialogue): add test dialogue tree data"
+```
+
+---
+
+## Chunk 2: Networking and Server Logic
+
+### Task 3: Register Network Remotes
+**Files:**
+- Modify: `src/shared/network/RemoteNames.luau`
+- Modify: `src/shared/network/Remotes.luau`
+
+- [ ] **Step 1: Add remote names**
+```luau
+-- Add to src/shared/network/RemoteNames.luau
+	DialogueStarted = "DialogueStarted",
+	DialogueEnded = "DialogueEnded",
+	DialogueChoiceMade = "DialogueChoiceMade",
+```
+- [ ] **Step 2: Ensure remotes in runtime**
+```luau
+-- Add to src/shared/network/Remotes.luau function Remotes.EnsureRuntime()
+	Remotes.GetRemoteEvent(RemoteNames.DialogueStarted)
+	Remotes.GetRemoteEvent(RemoteNames.DialogueEnded)
+	Remotes.GetRemoteEvent(RemoteNames.DialogueChoiceMade)
+```
+- [ ] **Step 3: Commit**
+```bash
+git add src/shared/network/RemoteNames.luau src/shared/network/Remotes.luau
+git commit -m "feat(dialogue): register networking remotes"
+```
+
+### Task 4: Implement DialogueService
+**Files:**
+- Create: `src/server/services/DialogueService.luau`
+
+- [ ] **Step 1: Write minimal service implementation**
+```luau
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Remotes = require(ReplicatedStorage.Shared.network.Remotes)
+local RemoteNames = require(ReplicatedStorage.Shared.network.RemoteNames)
+local DialogueTrees = require(ReplicatedStorage.Shared.data.DialogueTrees)
+
+local DialogueService = {
+	activeDialogues = {},
+}
+
+local dialogueStartedRemote: RemoteEvent
+local dialogueEndedRemote: RemoteEvent
+local dialogueChoiceMadeRemote: RemoteEvent
+
+function DialogueService.Init(context)
+	dialogueStartedRemote = Remotes.GetRemoteEvent(RemoteNames.DialogueStarted)
+	dialogueEndedRemote = Remotes.GetRemoteEvent(RemoteNames.DialogueEnded)
+	dialogueChoiceMadeRemote = Remotes.GetRemoteEvent(RemoteNames.DialogueChoiceMade)
+
+	dialogueChoiceMadeRemote.OnServerEvent:Connect(function(player, choiceIndex)
+		DialogueService.ProcessChoice(player, choiceIndex)
+	end)
+end
+
+function DialogueService.StartDialogue(player: Player, treeId: string)
+	local tree = DialogueTrees[treeId]
+	if not tree then return end
+	
+	DialogueService.activeDialogues[player.UserId] = {
+		TreeId = treeId,
+		CurrentNodeId = tree.StartNodeId,
+	}
+	
+	dialogueStartedRemote:FireClient(player, treeId, tree.StartNodeId)
+end
+
+function DialogueService.ProcessChoice(player: Player, choiceIndex: number)
+	local state = DialogueService.activeDialogues[player.UserId]
+	if not state then return end
+	
+	local tree = DialogueTrees[state.TreeId]
+	local node = tree.Nodes[state.CurrentNodeId]
+	local choice = node.Choices and node.Choices[choiceIndex]
+	
+	if not choice then return end
+	
+	if choice.NextNodeId then
+		state.CurrentNodeId = choice.NextNodeId
+		dialogueStartedRemote:FireClient(player, state.TreeId, choice.NextNodeId)
+	else
+		DialogueService.activeDialogues[player.UserId] = nil
+		dialogueEndedRemote:FireClient(player)
+	end
+end
+
+return DialogueService
+```
+- [ ] **Step 2: Commit**
+```bash
+git add src/server/services/DialogueService.luau
+git commit -m "feat(dialogue): add DialogueService logic"
+```
+
+---
+
+## Chunk 3: Client Controller & UI
+
+### Task 5: Implement DialogueController
+**Files:**
+- Create: `src/client/controllers/DialogueController.luau`
+
+- [ ] **Step 1: Implement controller to relay state to UI**
+```luau
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Remotes = require(ReplicatedStorage.Shared.network.Remotes)
+local RemoteNames = require(ReplicatedStorage.Shared.network.RemoteNames)
+local Signal = require(ReplicatedStorage.Packages.signal)
+
+local DialogueController = {
+	OnDialogueStarted = Signal.new(),
+	OnDialogueEnded = Signal.new(),
+}
+
+function DialogueController.Start()
+	Remotes.GetRemoteEvent(RemoteNames.DialogueStarted).OnClientEvent:Connect(function(treeId, nodeId)
+		DialogueController.OnDialogueStarted:Fire(treeId, nodeId)
+	end)
+
+	Remotes.GetRemoteEvent(RemoteNames.DialogueEnded).OnClientEvent:Connect(function()
+		DialogueController.OnDialogueEnded:Fire()
+	end)
+end
+
+function DialogueController.MakeChoice(index: number)
+	Remotes.GetRemoteEvent(RemoteNames.DialogueChoiceMade):FireServer(index)
+end
+
+return DialogueController
+```
+- [ ] **Step 2: Commit**
+```bash
+git add src/client/controllers/DialogueController.luau
+git commit -m "feat(dialogue): add DialogueController"
+```
+
+### Task 6: Create DialogueScreen UI
+**Files:**
+- Create: `src/client/components/screens/DialogueScreen.luau`
+
+- [ ] **Step 1: Build the React component with typewriter effect**
+```luau
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local React = require(ReplicatedStorage.Packages.react)
+local Ripple = require(ReplicatedStorage.Packages.ripple)
+local DialogueTrees = require(ReplicatedStorage.Shared.data.DialogueTrees)
+
+local function DialogueScreen(props)
+	local treeId = props.TreeId
+	local nodeId = props.NodeId
+	
+	local tree = DialogueTrees[treeId]
+	local node = tree and tree.Nodes[nodeId]
+	
+	if not node then return nil end
+
+	return React.createElement("Frame", {
+		Size = UDim2.fromScale(0.6, 0.2),
+		Position = UDim2.fromScale(0.5, 0.8),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		BackgroundColor3 = Color3.fromRGB(20, 20, 20),
+		BackgroundTransparency = 0.2,
+	}, {
+		Text = React.createElement("TextLabel", {
+			Size = UDim2.fromScale(1, 1),
+			Text = node.Text,
+			TextColor3 = Color3.fromRGB(255, 255, 255),
+			TextSize = 24,
+			BackgroundTransparency = 1,
+		})
+	})
+end
+
+return DialogueScreen
+```
+- [ ] **Step 2: Commit**
+```bash
+git add src/client/components/screens/DialogueScreen.luau
+git commit -m "feat(dialogue): add basic DialogueScreen component"
+```
+
+---
+
+## Chunk 4: Integration
+
+### Task 7: Hook into InteractionService
+**Files:**
+- Modify: `src/server/services/InteractionService.luau`
+
+- [ ] **Step 1: Update `applyInteractionEffects` to trigger dialogue**
+```luau
+-- Logic to trigger DialogueService.StartDialogue(player, dialogueTreeId) 
+-- when target has a "DialogueTreeId" attribute.
+```
+- [ ] **Step 2: Commit**
+```bash
+git add src/server/services/InteractionService.luau
+git commit -m "feat(dialogue): integrate with InteractionService"
+```

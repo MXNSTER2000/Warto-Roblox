@@ -1,6 +1,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local DocumentIds = require(ReplicatedStorage.Shared.constants.DocumentIds)
 local ItemIds = require(ReplicatedStorage.Shared.constants.ItemIds)
 local RemoteNames = require(ReplicatedStorage.Shared.network.RemoteNames)
 local Remotes = require(ReplicatedStorage.Shared.network.Remotes)
@@ -56,6 +57,7 @@ local ITEM_LIBRARY = {
 		Description = "A note left near the generator room.",
 		Image = "",
 		Category = "document",
+		DocumentId = DocumentIds.MAINTENANCE_NOTE,
 		Size = { Width = 2, Height = 2 },
 		IsKeyItem = true,
 	},
@@ -78,7 +80,7 @@ local ITEM_LIBRARY = {
 	},
 }
 
-local function cloneTable<T>(input: T): T
+local function cloneTable<T>(input: T & {}): T
 	local copy = table.clone(input)
 	for key, value in pairs(copy) do
 		if type(value) == "table" then
@@ -146,6 +148,33 @@ local function pushInventory(player: Player)
 	inventoryUpdatedRemote:FireClient(player, cloneTable(playerInventories[player] or {}))
 end
 
+local function createStarterInventory()
+	return {
+		{
+			Id = ItemIds.HANDGUN,
+			Name = ITEM_LIBRARY[ItemIds.HANDGUN].Name,
+			Description = ITEM_LIBRARY[ItemIds.HANDGUN].Description,
+			Image = ITEM_LIBRARY[ItemIds.HANDGUN].Image,
+			Category = ITEM_LIBRARY[ItemIds.HANDGUN].Category,
+			Size = cloneTable(ITEM_LIBRARY[ItemIds.HANDGUN].Size),
+			Position = { X = 1, Y = 1 },
+			Rotation = 0,
+			IsKeyItem = ITEM_LIBRARY[ItemIds.HANDGUN].IsKeyItem,
+		},
+		{
+			Id = ItemIds.HERB,
+			Name = ITEM_LIBRARY[ItemIds.HERB].Name,
+			Description = ITEM_LIBRARY[ItemIds.HERB].Description,
+			Image = ITEM_LIBRARY[ItemIds.HERB].Image,
+			Category = ITEM_LIBRARY[ItemIds.HERB].Category,
+			Size = cloneTable(ITEM_LIBRARY[ItemIds.HERB].Size),
+			Position = { X = 3, Y = 1 },
+			Rotation = 0,
+			IsKeyItem = ITEM_LIBRARY[ItemIds.HERB].IsKeyItem,
+		},
+	}
+end
+
 local function getItemById(items, itemId)
 	for _, item in ipairs(items) do
 		if item.Id == itemId then
@@ -166,30 +195,7 @@ function InventoryService.Init(context)
 	local requestUseItemRemote = Remotes.GetRemoteEvent(RemoteNames.RequestUseItem)
 
 	local function createInventoryForPlayer(player: Player)
-		playerInventories[player] = {
-			{
-				Id = ItemIds.HANDGUN,
-				Name = ITEM_LIBRARY[ItemIds.HANDGUN].Name,
-				Description = ITEM_LIBRARY[ItemIds.HANDGUN].Description,
-				Image = ITEM_LIBRARY[ItemIds.HANDGUN].Image,
-				Category = ITEM_LIBRARY[ItemIds.HANDGUN].Category,
-				Size = cloneTable(ITEM_LIBRARY[ItemIds.HANDGUN].Size),
-				Position = { X = 1, Y = 1 },
-				Rotation = 0,
-				IsKeyItem = ITEM_LIBRARY[ItemIds.HANDGUN].IsKeyItem,
-			},
-			{
-				Id = ItemIds.HERB,
-				Name = ITEM_LIBRARY[ItemIds.HERB].Name,
-				Description = ITEM_LIBRARY[ItemIds.HERB].Description,
-				Image = ITEM_LIBRARY[ItemIds.HERB].Image,
-				Category = ITEM_LIBRARY[ItemIds.HERB].Category,
-				Size = cloneTable(ITEM_LIBRARY[ItemIds.HERB].Size),
-				Position = { X = 3, Y = 1 },
-				Rotation = 0,
-				IsKeyItem = ITEM_LIBRARY[ItemIds.HERB].IsKeyItem,
-			},
-		}
+		playerInventories[player] = createStarterInventory()
 
 		local weaponService = services and services.WeaponService
 		if weaponService and weaponService.InitializePlayerWeaponState then
@@ -223,6 +229,33 @@ end
 
 function InventoryService.GetInventory(player: Player)
 	return playerInventories[player] or {}
+end
+
+function InventoryService.GetSerializableInventory(player: Player)
+	return cloneTable(playerInventories[player] or {})
+end
+
+function InventoryService.GetCollectedDocumentIds(player: Player)
+	local documents = {}
+	for _, item in ipairs(playerInventories[player] or {}) do
+		if item.Category == "document" then
+			table.insert(documents, item.Id)
+		end
+	end
+	return documents
+end
+
+function InventoryService.HydrateInventory(player: Player, savedInventory, _savedDocuments)
+	local nextInventory = {}
+	if type(savedInventory) == "table" then
+		nextInventory = cloneTable(savedInventory)
+	else
+		nextInventory = createStarterInventory()
+	end
+
+	playerInventories[player] = nextInventory
+	pushInventory(player)
+	return true
 end
 
 function InventoryService.HasItem(player: Player, itemId: string): boolean

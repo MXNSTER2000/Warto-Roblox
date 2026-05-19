@@ -7,6 +7,7 @@ local RemoteNames = {
 	RequestUseItem = "RequestUseItem",
 	RequestFireWeapon = "RequestFireWeapon",
 	RequestReloadWeapon = "RequestReloadWeapon",
+	RequestRetry = "RequestRetry",
 	RequestLoadSlot = "RequestLoadSlot",
 	RequestSaveSlot = "RequestSaveSlot",
 	RequestSaveSlots = "RequestSaveSlots",

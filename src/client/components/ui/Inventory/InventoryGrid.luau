@@ -29,7 +29,7 @@ type Props = {
 	Items: { InventoryTypes.InventoryItem },
 	GridConfig: InventoryTypes.InventoryConfig,
 	OnSelectItem: (itemId: string) -> (),
-	OnMoveItem: (itemId: string, newX: number, newY: number, originalRotation: number) -> (),
+	OnMoveItem: (itemId: string, newX: number, newY: number) -> (),
 	OnRotateItem: (itemId: string) -> (),
 	CheckCollision: ((item: InventoryTypes.InventoryItem, x: number, y: number) -> boolean)?,
 	ZIndexOverride: number?,
@@ -85,9 +85,8 @@ local function InventoryGrid(props: Props)
 					local newX = math.floor(relativePos.X / config.SlotSize) + 1
 					local newY = math.floor(relativePos.Y / config.SlotSize) + 1
 
-					-- Call move callback with original rotation for revert
 					if props.OnMoveItem then
-						props.OnMoveItem(dragState.draggedItemId, newX, newY, dragState.originalRotation)
+						props.OnMoveItem(dragState.draggedItemId, newX, newY)
 					end
 				end
 

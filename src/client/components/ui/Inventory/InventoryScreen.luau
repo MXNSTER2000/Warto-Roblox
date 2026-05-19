@@ -5,7 +5,9 @@ local React = require(Packages.react)
 local ObjectiveTypes = require(ReplicatedStorage.Shared.types.ObjectiveTypes)
 local InventoryTypes = require(ReplicatedStorage.Shared.types.InventoryTypes)
 local InventoryController = require(script.Parent.Parent.Parent.Parent.controllers.InventoryController)
+local DocumentController = require(script.Parent.Parent.Parent.Parent.controllers.DocumentController)
 local RuntimeStateController = require(script.Parent.Parent.Parent.Parent.controllers.RuntimeStateController)
+local DocumentReader = require(script.Parent.Parent.Documents.DocumentReader)
 local InventoryGrid = require(script.Parent.InventoryGrid)
 local MenuButton = require(script.Parent.Parent.MenuButton)
 
@@ -24,6 +26,7 @@ local function InventoryScreen(_props: Props)
 
 	local selectedItem, setSelectedItem = React.useState(nil :: InventoryTypes.InventoryItem?)
 	local activeTab, setActiveTab = React.useState("INVENTORY") -- "INVENTORY" | "MAP" | "FILES"
+	local readerState, setReaderState = React.useState(DocumentController.GetReaderState())
 	local documentItems = {}
 
 	for _, item in ipairs(items) do
@@ -41,6 +44,12 @@ local function InventoryScreen(_props: Props)
 	React.useEffect(function()
 		return InventoryController.Subscribe(function(nextInventory)
 			setItems(nextInventory)
+		end)
+	end, {})
+
+	React.useEffect(function()
+		return DocumentController.Subscribe(function(nextReaderState)
+			setReaderState(nextReaderState)
 		end)
 	end, {})
 
@@ -314,7 +323,7 @@ local function InventoryScreen(_props: Props)
 								CheckCollision = function(targetItem, targetX, targetY)
 									return checkCollision(targetItem, targetX, targetY, targetItem.Rotation, items)
 								end,
-								OnMoveItem = function(itemId, newX, newY, originalRotation)
+								OnMoveItem = function(itemId, newX, newY)
 									InventoryController.MoveItem(itemId, newX, newY)
 								end,
 							}),
@@ -412,7 +421,11 @@ local function InventoryScreen(_props: Props)
 						LayoutOrder = 1,
 						ZIndex = 2,
 						OnClick = function()
-							InventoryController.UseItem(selectedItem.Id)
+							if selectedItem.Category == "document" then
+								DocumentController.OpenDocument(selectedItem.DocumentId or selectedItem.Id)
+							else
+								InventoryController.UseItem(selectedItem.Id)
+							end
 						end,
 					}),
 
@@ -559,6 +572,9 @@ local function InventoryScreen(_props: Props)
 										LayoutOrder = index,
 										AutoButtonColor = false,
 										ZIndex = 2,
+										[React.Event.Activated] = function()
+											DocumentController.OpenDocument(item.DocumentId or item.Id)
+										end,
 									}, {
 										Border = React.createElement("UIStroke", {
 											Color = Color3.fromRGB(80, 80, 80),
@@ -627,6 +643,13 @@ local function InventoryScreen(_props: Props)
 				Size = UDim2.fromOffset(100, 30),
 				ZIndex = 2,
 			}),
+		}),
+
+		DocumentReader = readerState.IsOpen and React.createElement(DocumentReader, {
+			documentId = readerState.DocumentId,
+			onClose = function()
+				DocumentController.CloseDocument()
+			end,
 		}),
 	})
 end

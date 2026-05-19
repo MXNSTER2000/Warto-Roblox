@@ -1,7 +1,7 @@
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GameFlags = require(ReplicatedStorage.Shared.constants.GameFlags)
+local ThreatIds = require(ReplicatedStorage.Shared.constants.ThreatIds)
 local RemoteNames = require(ReplicatedStorage.Shared.network.RemoteNames)
 local Remotes = require(ReplicatedStorage.Shared.network.Remotes)
 
@@ -39,7 +39,7 @@ end
 
 local function validateDistance(player: Player, target: Instance): boolean
 	local rootPosition = getRootPosition(player)
-	local targetPosition = target:GetPivot().Position
+	local targetPosition = (target :: PVInstance):GetPivot().Position
 	local maxDistance = target:GetAttribute("InteractionDistance")
 
 	if typeof(maxDistance) ~= "number" then
@@ -83,6 +83,10 @@ local function applyInteractionEffects(player: Player, target: Instance)
 
 	if target:GetAttribute("InteractionType") == "Generator" and services.PlayerStateService then
 		services.PlayerStateService.SetFlag(player, GameFlags.POWER_RESTORED, true)
+		services.PlayerStateService.SetFlag(player, GameFlags.THREAT_RELEASED, true)
+		if services.ThreatService and services.ThreatService.ReleaseThreat then
+			services.ThreatService.ReleaseThreat(ThreatIds.PROCEDURAL_STALKER)
+		end
 		pushToast(player, "Generator power restored", "success")
 	end
 
@@ -95,6 +99,12 @@ local function applyInteractionEffects(player: Player, target: Instance)
 	end
 
 	if target:GetAttribute("InteractionType") == "SavePoint" then
+		local checkpointId = target:GetAttribute("CheckpointId")
+		if typeof(checkpointId) == "string" and services.PlayerStateService then
+			services.PlayerStateService.UpdateState(player, {
+				LastCheckpointId = checkpointId,
+			})
+		end
 		openSaveManagerRemote:FireClient(player)
 		pushToast(player, "Save manager opened", "info")
 	end

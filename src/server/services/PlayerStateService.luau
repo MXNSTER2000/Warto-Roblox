@@ -1,5 +1,6 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local RemoteNames = require(ReplicatedStorage.Shared.network.RemoteNames)
 local Remotes = require(ReplicatedStorage.Shared.network.Remotes)
@@ -8,10 +9,12 @@ local PlayerStateTypes = require(ReplicatedStorage.Shared.types.PlayerStateTypes
 
 local PlayerStateService = {}
 local playerStates = {}
+local services
 
 local runtimeStateUpdatedRemote: RemoteEvent
+local requestRetryRemote: RemoteEvent
 
-local function cloneTable<T>(input: T): T
+local function cloneTable<T>(input: T & {}): T
 	local copy = table.clone(input)
 
 	for key, value in pairs(copy) do
@@ -29,7 +32,9 @@ local function applyObjectiveText(state)
 end
 
 function PlayerStateService.Init(_context)
+	services = _context
 	runtimeStateUpdatedRemote = Remotes.GetRemoteEvent(RemoteNames.RuntimeStateUpdated)
+	requestRetryRemote = Remotes.GetRemoteEvent(RemoteNames.RequestRetry)
 
 	local function onPlayerAdded(player: Player)
 		PlayerStateService.CreatePlayerState(player)
@@ -43,6 +48,15 @@ function PlayerStateService.Init(_context)
 	for _, player in ipairs(Players:GetPlayers()) do
 		onPlayerAdded(player)
 	end
+
+	requestRetryRemote.OnServerEvent:Connect(function(player: Player)
+		local state = PlayerStateService.GetState(player)
+		if not state or state.IsDead ~= true or state.CanRetry ~= true then
+			return
+		end
+
+		PlayerStateService.ResetForRetry(player)
+	end)
 end
 
 function PlayerStateService.CreateDefaultState()
@@ -114,6 +128,53 @@ function PlayerStateService.GetFlag(player: Player, flagName: string): boolean?
 	end
 
 	return currentState.Flags[flagName]
+end
+
+function PlayerStateService.FindCheckpoint(checkpointId: string?): BasePart?
+	if typeof(checkpointId) ~= "string" or checkpointId == "" then
+		return nil
+	end
+
+	local proceduralWorld = Workspace:FindFirstChild("ProceduralTestWorld")
+	if not proceduralWorld then
+		return nil
+	end
+
+	for _, descendant in ipairs(proceduralWorld:GetDescendants()) do
+		if descendant:IsA("BasePart") and descendant:GetAttribute("CheckpointId") == checkpointId then
+			return descendant
+		end
+	end
+
+	return nil
+end
+
+function PlayerStateService.ResetForRetry(player: Player)
+	local currentState = playerStates[player] or PlayerStateService.CreatePlayerState(player)
+	local patch = {
+		Health = 100,
+		Stamina = 100,
+		Battery = 100,
+		IsDead = false,
+		CanRetry = false,
+		DeathReason = nil,
+		CurrentPrompt = nil,
+	}
+
+	local nextState = PlayerStateService.UpdateState(player, patch)
+	local checkpoint = PlayerStateService.FindCheckpoint(currentState.LastCheckpointId)
+	local character = player.Character
+	local rootPart = character and character:FindFirstChild("HumanoidRootPart")
+	if checkpoint and rootPart and rootPart:IsA("BasePart") then
+		rootPart.CFrame = checkpoint.CFrame + Vector3.new(0, 3, 0)
+	end
+
+	local threatService = services and services.ThreatService
+	if threatService and threatService.ResetForRetry then
+		threatService.ResetForRetry(player)
+	end
+
+	return nextState
 end
 
 function PlayerStateService.PushStateToClient(player: Player)

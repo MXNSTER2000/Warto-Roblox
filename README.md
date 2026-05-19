@@ -20,6 +20,9 @@ For more help, check out [the Rojo documentation](https://rojo.space/docs).
 The repo now includes a survival-horror vertical slice prototype with:
 
 - server-authoritative runtime state, inventory, interaction, and handgun logic
+- procedural threat release, death overlay, and checkpoint retry flow
+- ProfileService-backed save slots opened from an in-world typewriter save point
+- collectible documents that populate `FILES` and open a reader overlay
 - procedural test pickups for flashlight, key, fuse, herb, and handgun ammo
 - a procedural target lane for weapon testing
 - HUD objective, toast, and ammo feedback wired to live state
@@ -36,7 +39,11 @@ The repo now includes a survival-horror vertical slice prototype with:
 3. Spawn and confirm the handgun HUD readout is visible.
 4. Fire into the procedural targets behind the spawn lane.
 5. Pick up `Handgun Ammo` and confirm reserve ammo increases.
-6. Save after firing, then load the slot and confirm ammo state restores.
+6. Restore generator power and confirm the stalker releases, chases, and can kill the player.
+7. Die to the threat, then press `R` to retry from the typewriter checkpoint.
+8. Use the typewriter save point to open save management and save to a slot.
+9. Load the same slot and confirm objective, inventory, ammo, and checkpoint state restore.
+10. Pick up the maintenance note, open `FILES`, and confirm the document reader opens and still works after a save/load cycle.
 
 ## Runtime Utility Conventions
 - Use `signal` for local-only module event flow instead of manual callback tables.

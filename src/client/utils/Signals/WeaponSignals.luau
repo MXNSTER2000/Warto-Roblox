@@ -5,4 +5,5 @@ local Signal = require(Packages.signal)
 return {
 	FireRequested = Signal.new(),
 	ReloadRequested = Signal.new(),
+	WeaponActionRequested = Signal.new(),
 }

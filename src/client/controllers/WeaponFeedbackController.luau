@@ -90,20 +90,22 @@ local function createHitMarker(hitPosition: Vector3)
 	end)
 end
 
-function WeaponFeedbackController.PlayFireFeedback(origin: Vector3?, direction: Vector3?)
+function WeaponFeedbackController.PlayFireFeedback(event)
+	local _actionResult = ViewmodelController.PlayWeaponAction(event.WeaponId, event.ActionName or "Fire")
 	ViewmodelController.PlayWeaponKick()
 	local muzzleOrigin, muzzleDirection = ViewmodelController.GetMuzzleTransform()
-	local resolvedOrigin = if typeof(muzzleOrigin) == "Vector3" then muzzleOrigin else origin
+	local resolvedOrigin = if typeof(muzzleOrigin) == "Vector3" then muzzleOrigin else event.Origin
 	local resolvedDirection = if typeof(muzzleDirection) == "Vector3" and muzzleDirection.Magnitude > 0
 		then muzzleDirection
-		else direction
+		else event.Direction
 
 	if typeof(resolvedOrigin) == "Vector3" and typeof(resolvedDirection) == "Vector3" and resolvedDirection.Magnitude > 0 then
 		createMuzzleFlash(resolvedOrigin, resolvedDirection)
 	end
 end
 
-function WeaponFeedbackController.PlayReloadFeedback()
+function WeaponFeedbackController.PlayReloadFeedback(event)
+	local _actionResult = ViewmodelController.PlayWeaponAction(event and event.WeaponId, event and event.ActionName or "Reload")
 	ViewmodelController.PlayReloadDip()
 end
 
@@ -115,11 +117,11 @@ function WeaponFeedbackController.Start()
 	isStarted = true
 
 	trove:Connect(WeaponSignals.FireRequested, function(event)
-		WeaponFeedbackController.PlayFireFeedback(event.Origin, event.Direction)
+		WeaponFeedbackController.PlayFireFeedback(event)
 	end)
 
-	trove:Connect(WeaponSignals.ReloadRequested, function()
-		WeaponFeedbackController.PlayReloadFeedback()
+	trove:Connect(WeaponSignals.ReloadRequested, function(event)
+		WeaponFeedbackController.PlayReloadFeedback(event)
 	end)
 
 	trove:Connect(Remotes.GetRemoteEvent(RemoteNames.WeaponHitConfirmed).OnClientEvent, function(hitPosition: Vector3)

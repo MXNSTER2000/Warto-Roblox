@@ -5,10 +5,13 @@ local ContextActionService = game:GetService("ContextActionService")
 local Packages = ReplicatedStorage.Packages
 local React = require(Packages.react)
 local UserInputService = game:GetService("UserInputService")
+local RemoteNames = require(ReplicatedStorage.Shared.network.RemoteNames)
+local Remotes = require(ReplicatedStorage.Shared.network.Remotes)
 local FlashlightController = require(script.Parent.Parent.Parent.controllers.FlashlightController)
 local CameraModeController = require(script.Parent.Parent.Parent.controllers.CameraModeController)
 local InteractionController = require(script.Parent.Parent.Parent.controllers.InteractionController)
 local RuntimeStateController = require(script.Parent.Parent.Parent.controllers.RuntimeStateController)
+local SaveSlotsController = require(script.Parent.Parent.Parent.controllers.SaveSlotsController)
 local ToastController = require(script.Parent.Parent.Parent.controllers.ToastController)
 local WeaponController = require(script.Parent.Parent.Parent.controllers.WeaponController)
 local InventoryScreen = require(script.Parent.Parent.ui.Inventory.InventoryScreen)
@@ -34,6 +37,7 @@ local function HUD()
 	local objective = runtimeState.CurrentObjectiveText
 	local showCrosshair = true
 	local toasts, setToasts = React.useState({})
+	local isDead = runtimeState.IsDead == true
 	local hasEscaped = runtimeState.Flags and runtimeState.Flags.SliceCompleted == true
 	local weaponLabel = runtimeState.EquippedWeaponId and "HANDGUN" or "UNARMED"
 	local ammoText = if runtimeState.EquippedWeaponId
@@ -47,6 +51,7 @@ local function HUD()
 		then "READY"
 		else "UNARMED"
 	local toastElements = {}
+	local requestRetryRemote = Remotes.GetRemoteEvent(RemoteNames.RequestRetry)
 
 	-- UI State
 	local isInventoryOpen, setIsInventoryOpen = React.useState(false)
@@ -144,9 +149,22 @@ local function HUD()
 	React.useEffect(function()
 		local function handleInput(actionName, inputState, _inputObject)
 			if actionName == "ToggleInventory" and inputState == Enum.UserInputState.Begin then
+				if isDead then
+					return Enum.ContextActionResult.Sink
+				end
 				setIsInventoryOpen(function(prev)
 					return not prev
 				end)
+				return Enum.ContextActionResult.Sink
+			elseif actionName == "RetryRun" and inputState == Enum.UserInputState.Begin then
+				if not isDead then
+					return Enum.ContextActionResult.Pass
+				end
+				if runtimeState.CanRetry == true then
+					requestRetryRemote:FireServer()
+				else
+					SaveSlotsController.OpenManager()
+				end
 				return Enum.ContextActionResult.Sink
 			elseif actionName == "DisableZoom" then
 				return Enum.ContextActionResult.Sink
@@ -154,16 +172,16 @@ local function HUD()
 			return Enum.ContextActionResult.Pass
 		end
 
-		-- Bind 'B' for Inventory (Sinks Zoom In)
 		ContextActionService:BindAction("ToggleInventory", handleInput, false, Enum.KeyCode.B)
-		-- Bind 'O' just to Sink Zoom Out
+		ContextActionService:BindAction("RetryRun", handleInput, false, Enum.KeyCode.R)
 		ContextActionService:BindAction("DisableZoom", handleInput, false, Enum.KeyCode.O)
 
 		return function()
 			ContextActionService:UnbindAction("ToggleInventory")
+			ContextActionService:UnbindAction("RetryRun")
 			ContextActionService:UnbindAction("DisableZoom")
 		end
-	end, {})
+	end, { isDead, runtimeState.CanRetry })
 
 	local function toggleCameraMode()
 		CameraModeController.Toggle()
@@ -333,7 +351,7 @@ local function HUD()
 			Position = isMobile and UDim2.fromScale(0.98, 0.08) or UDim2.fromScale(0.98, 0.06),
 			Size = UDim2.fromOffset(300, 60),
 			BackgroundTransparency = 1,
-			Visible = not isInventoryOpen and not hasEscaped,
+			Visible = not isInventoryOpen and not hasEscaped and not isDead,
 		}, {
 			Header = React.createElement("TextLabel", {
 				Text = "MISSION",
@@ -362,7 +380,7 @@ local function HUD()
 			Position = UDim2.fromScale(0.98, 0.16),
 			Size = UDim2.fromOffset(280, 180),
 			BackgroundTransparency = 1,
-			Visible = #toasts > 0 and not isInventoryOpen,
+			Visible = #toasts > 0 and not isInventoryOpen and not isDead,
 		}, {
 			UIListLayout = React.createElement("UIListLayout", {
 				FillDirection = Enum.FillDirection.Vertical,
@@ -379,7 +397,7 @@ local function HUD()
 			Position = UDim2.fromScale(0.5, 0.95),
 			Size = isMobile and UDim2.fromOffset(300, 50) or UDim2.fromOffset(400, 60),
 			BackgroundTransparency = 1,
-			Visible = not isInventoryOpen and not hasEscaped,
+			Visible = not isInventoryOpen and not hasEscaped and not isDead,
 		}, {
 			-- Backpack Icon (Left of Health)
 			BackpackContainer = React.createElement("TextButton", {
@@ -466,7 +484,7 @@ local function HUD()
 			Position = UDim2.fromScale(0.98, 0.95),
 			Size = UDim2.fromOffset(250, 100),
 			BackgroundTransparency = 1,
-			Visible = not isInventoryOpen and not hasEscaped,
+			Visible = not isInventoryOpen and not hasEscaped and not isDead,
 		}, {
 			UIListLayout = React.createElement("UIListLayout", {
 				FillDirection = Enum.FillDirection.Vertical,
@@ -582,7 +600,7 @@ local function HUD()
 			BackgroundColor3 = Color3.fromRGB(0, 0, 0),
 			BackgroundTransparency = 0.45,
 			BorderSizePixel = 0,
-			Visible = not isInventoryOpen and not hasEscaped,
+			Visible = not isInventoryOpen and not hasEscaped and not isDead,
 		}, {
 			UICorner = React.createElement("UICorner", {
 				CornerRadius = UDim.new(0, 6),
@@ -636,7 +654,7 @@ local function HUD()
 		}),
 
 		-- Mobile Controls Container (Reduced to just Interact/Attack)
-		MobileControls = (isMobile and not isInventoryOpen) and React.createElement("Frame", {
+		MobileControls = (isMobile and not isInventoryOpen and not isDead) and React.createElement("Frame", {
 			Size = UDim2.fromScale(1, 1),
 			BackgroundTransparency = 1,
 		}, {
@@ -694,7 +712,7 @@ local function HUD()
 		}),
 
 		-- Crosshair
-		Crosshair = (showCrosshair and not isInventoryOpen) and React.createElement("Frame", {
+		Crosshair = (showCrosshair and not isInventoryOpen and not isDead) and React.createElement("Frame", {
 			Size = UDim2.fromOffset(4, 4),
 			Position = UDim2.fromScale(0.5, 0.5),
 			AnchorPoint = Vector2.new(0.5, 0.5),
@@ -706,7 +724,7 @@ local function HUD()
 		}),
 
 		-- PC Interaction Prompt (PC Only)
-		InteractionPrompt = (not isMobile and not isInventoryOpen) and React.createElement("Frame", {
+		InteractionPrompt = (not isMobile and not isInventoryOpen and not isDead) and React.createElement("Frame", {
 			Size = UDim2.fromScale(0.3, 0.05),
 			Position = UDim2.fromScale(0.5, 0.65),
 			AnchorPoint = Vector2.new(0.5, 0),
@@ -729,6 +747,93 @@ local function HUD()
 			onClose = function()
 				setIsInventoryOpen(false)
 			end,
+		}),
+
+		DeathOverlay = isDead and React.createElement("Frame", {
+			Size = UDim2.fromScale(1, 1),
+			BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+			BackgroundTransparency = 0.25,
+			ZIndex = 50,
+		}, {
+			Content = React.createElement("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromOffset(560, 220),
+				BackgroundColor3 = Color3.fromRGB(8, 8, 8),
+				BackgroundTransparency = 0.12,
+				BorderSizePixel = 0,
+				ZIndex = 51,
+			}, {
+				UICorner = React.createElement("UICorner", {
+					CornerRadius = UDim.new(0, 10),
+				}),
+				Stroke = React.createElement("UIStroke", {
+					Color = Color3.fromRGB(165, 65, 65),
+					Thickness = 1,
+					Transparency = 0.05,
+				}),
+				Title = React.createElement("TextLabel", {
+					Size = UDim2.new(1, -40, 0, 60),
+					Position = UDim2.fromOffset(20, 24),
+					BackgroundTransparency = 1,
+					Text = "YOU DIED",
+					TextColor3 = Color3.fromRGB(240, 225, 225),
+					TextStrokeTransparency = 0.7,
+					Font = Enum.Font.Bodoni,
+					TextSize = 44,
+					ZIndex = 52,
+				}),
+				Body = React.createElement("TextLabel", {
+					Size = UDim2.new(1, -40, 0, 44),
+					Position = UDim2.fromOffset(20, 92),
+					BackgroundTransparency = 1,
+					Text = runtimeState.DeathReason == "ThreatKill"
+						and "The threat caught up with you before you secured a safe route."
+						or "Your run ended before you could reach safety.",
+					TextColor3 = Color3.fromRGB(205, 205, 205),
+					TextStrokeTransparency = 0.82,
+					Font = Enum.Font.Bodoni,
+					TextSize = 24,
+					TextWrapped = true,
+					ZIndex = 52,
+				}),
+				Hint = React.createElement("TextLabel", {
+					Size = UDim2.new(1, -40, 0, 26),
+					Position = UDim2.fromOffset(20, 144),
+					BackgroundTransparency = 1,
+					Text = runtimeState.CanRetry == true
+						and "Press R to retry from the last checkpoint."
+						or "Retry unavailable. Open save management to load a slot.",
+					TextColor3 = Color3.fromRGB(150, 150, 150),
+					Font = Enum.Font.Bodoni,
+					TextSize = 18,
+					ZIndex = 52,
+				}),
+				ManageButton = runtimeState.CanRetry ~= true and React.createElement("TextButton", {
+					AnchorPoint = Vector2.new(0.5, 1),
+					Position = UDim2.fromScale(0.5, 0.92),
+					Size = UDim2.fromOffset(220, 42),
+					BackgroundColor3 = Color3.fromRGB(28, 20, 20),
+					BorderSizePixel = 0,
+					Text = "SAVE MANAGEMENT",
+					TextColor3 = Color3.fromRGB(232, 232, 232),
+					TextSize = 20,
+					Font = Enum.Font.Bodoni,
+					ZIndex = 52,
+					[React.Event.Activated] = function()
+						SaveSlotsController.OpenManager()
+					end,
+				}, {
+					UICorner = React.createElement("UICorner", {
+						CornerRadius = UDim.new(0, 6),
+					}),
+					Stroke = React.createElement("UIStroke", {
+						Color = Color3.fromRGB(155, 90, 90),
+						Thickness = 1,
+						Transparency = 0.2,
+					}),
+				}),
+			}),
 		}),
 
 		EscapeOverlay = hasEscaped and React.createElement("Frame", {
